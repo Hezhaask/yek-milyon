@@ -1,20 +1,18 @@
-import { DEFAULT_CATEGORIES, LETTERS, LEVELS, digits, points, difficulty, el, cleanBank, cleanQuestion, loadPublished, localBank, saveLocalBank, clearLocalBank, pin } from './store.js';
+import { DEFAULT_CATEGORIES, LETTERS, LEVELS, digits, points, difficulty, el, cleanBank, cleanQuestion, loadPublished, localBank, saveLocalBank, clearLocalBank, encodeBank, decodeBank, adminCode } from './store.js';
 
 const $ = (id) => document.getElementById(id);
 let bank = null, isLocal = false, level = 0, editing = null;
 
-/* چوونەژوورەوە — پاراستنێکی ناوخۆییە؛ لە README ڕوون کراوەتەوە */
-const first = !pin.exists();
-$('gateText').textContent = first
-  ? 'یەکەم جارە لەسەر ئەم ئامێرە دەیکەیتەوە. کۆدێکی لانیکەم ٤ پیتی دابنێ.'
-  : 'کۆدەکەت بنووسە.';
+/* چوونەژوورەوە: کۆدەکە لەگەڵ hash ـی ناو data/admin.json بەراورد دەکرێت */
 $('gateForm').onsubmit = async (e) => {
   e.preventDefault();
-  const v = $('pinInput').value;
-  if (v.length < 4) { $('gateErr').textContent = 'کۆدەکە دەبێت لانیکەم ٤ پیت بێت.'; return; }
-  if (first && !pin.exists()) await pin.set(v);
-  else if (!(await pin.check(v))) { $('gateErr').textContent = 'کۆدەکە هەڵەیە.'; $('pinInput').select(); return; }
-  $('gate').hidden = true; $('app').hidden = false; open();
+  const b = $('gateForm').querySelector('button'); b.disabled = true; $('gateErr').textContent = '';
+  try {
+    if (await adminCode.check($('pinInput').value)) { $('gate').remove(); $('app').hidden = false; open(); return; }
+    await new Promise((ok) => setTimeout(ok, 1200));
+    $('gateErr').textContent = 'کۆدەکە هەڵەیە.'; $('pinInput').select();
+  } catch (err) { console.error(err); $('gateErr').textContent = 'پشکنینی کۆدەکە نەکرا. ئینتەرنێتەکەت بپشکنە و دووبارە هەوڵ بدەرەوە.'; }
+  b.disabled = false;
 };
 
 async function open() {
@@ -94,18 +92,29 @@ $('cancel').onclick = () => $('editor').close();
 $('add').onclick = () => edit(null);
 $('search').oninput = render; $('fCat').onchange = render;
 
-$('export').onclick = () => {
-  const out = { version: bank.version, updated: bank.updated, categories: DEFAULT_CATEGORIES, questions: bank.questions };
-  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' })), download: 'questions.json' });
-  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+function download(name, text) {
+  const l = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'application/octet-stream' })), download: name });
+  document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(l.href), 5000);
+}
+$('export').onclick = () => download('questions.dat', encodeBank({ version: bank.version, updated: bank.updated, questions: bank.questions }));
+
+$('code').onclick = () => { $('codeForm').reset(); $('codeErr').textContent = ''; $('codeBox').showModal(); };
+$('codeCancel').onclick = () => $('codeBox').close();
+$('codeForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const [x, y] = [$('code1').value.trim(), $('code2').value.trim()];
+  if (x.length < 10) { $('codeErr').textContent = 'کۆدەکە دەبێت لانیکەم ١٠ پیت بێت.'; return; }
+  if (x !== y) { $('codeErr').textContent = 'هەردوو کۆدەکە یەک ناگرنەوە.'; return; }
+  download('admin.json', JSON.stringify(await adminCode.make(x), null, 1)); $('codeBox').close();
+  toast('admin.json داگیرا. لە فۆڵدەری data لە GitHub دایبنێ.');
 };
 $('import').onchange = async (e) => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   try {
-    const b = cleanBank(JSON.parse(await file.text()));
+    const b = cleanBank(decodeBank(await file.text()));
     if (!b.questions.length) throw new Error('empty');
     const bad = b.rejected.length ? ` ${digits(b.rejected.length)} پرسیاری ناتەواو یان بێ سەرچاوە وەرناگیرێن (ژمارە: ${digits(b.rejected.slice(0, 8).map((r) => r.index).join('، '))}).` : '';
     if (await ask('هێنانی فایل', `${digits(b.questions.length)} پرسیار جێگەی بانکی ئێستا دەگرنەوە.${bad}`, 'بەڵێ، بیهێنە')) { bank = { version: b.version, updated: b.updated, questions: b.questions }; commit('فایلەکە هێنرا'); }
-  } catch { toast('فایلەکە questions.json ـی دروست نییە.'); }
+  } catch { toast('فایلەکە بانکی پرسیاری دروست نییە.'); }
 };
 $('reset').onclick = async () => { if (await ask('گەڕانەوە بۆ وەشانی بڵاوکراوە', 'گۆڕانکارییەکانی سەر ئەم ئامێرە دەسڕدرێنەوە. ئەگەر پێویستت پێیانە، سەرەتا فایلەکە دابگرە.', 'بەڵێ، بگەڕێوە')) { clearLocalBank(); await open(); } };

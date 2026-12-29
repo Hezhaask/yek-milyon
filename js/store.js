@@ -7,7 +7,7 @@ export const DEFAULT_CATEGORIES = {
   prophets: 'ژیانی پێغەمبەران', sira: 'سیرەی پێغەمبەر ﷺ', sahaba: 'هاوەڵانی پێغەمبەر ﷺ', history: 'مێژووی ئیسلام',
   scholars: 'زانایانی ئیسلام', akhlaq: 'ئەخلاق و ئاداب', general: 'زانیاریی گشتیی ئیسلامی',
 };
-const K = { bank: 'ym.bank', settings: 'ym.settings', history: 'ym.history', seen: 'ym.seen', pin: 'ym.pin' };
+const K = { bank: 'ym.bank', settings: 'ym.settings', history: 'ym.history', seen: 'ym.seen' };
 
 export const digits = (v) => String(v).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 export const points = (n) => digits(String(n).replace(/\B(?=(\d{3})+$)/g, '٬'));
@@ -72,10 +72,28 @@ export function cleanBank(raw) {
   return { version: Number(raw.version) || 1, updated: str(raw.updated, 30), questions, rejected };
 }
 
+/**
+ * بانکی بڵاوکراوە بە کۆدکراوی هەڵدەگیرێت تا بە کردنەوەی فایلەکە نەخوێنرێتەوە.
+ * ئەمە شاردنەوەیە، نەک encryption: یارییەکە خۆی دەبێت بتوانێت بیکاتەوە.
+ */
+const MASK = new TextEncoder().encode('yek-milyon/bank/v1');
+const mask = (bytes) => bytes.map((b, i) => b ^ MASK[i % MASK.length] ^ ((i * 31) & 255));
+export function encodeBank(obj) {
+  const b = mask(new TextEncoder().encode(JSON.stringify(obj)));
+  let s = '';
+  for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192));
+  return btoa(s);
+}
+export function decodeBank(text) {
+  const t = text.trim();
+  if (t.startsWith('{')) return JSON.parse(t);
+  return JSON.parse(new TextDecoder().decode(mask(Uint8Array.from(atob(t), (c) => c.charCodeAt(0)))));
+}
+
 export async function loadPublished() {
-  const r = await fetch('data/questions.json', { cache: 'no-cache' });
+  const r = await fetch('data/questions.dat', { cache: 'no-cache' });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return cleanBank(await r.json());
+  return cleanBank(decodeBank(await r.text()));
 }
 export function localBank() {
   const raw = read(K.bank, null);
@@ -117,12 +135,22 @@ export const history = {
   best: () => [...history.all()].sort((a, b) => b.score - a.score || b.correct - a.correct),
 };
 
-async function digest(pin) {
-  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`yek-milyon:${pin}`));
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+/* کۆدی بەڕێوەبەر: تەنها hash ـەکەی لە data/admin.json ـدا هەیە، نەک خودی کۆدەکە */
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+const unhex = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
+async function derive(code, salt, iterations) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(code.trim()), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, key, 256));
 }
-export const pin = {
-  exists: () => !!read(K.pin, null),
-  set: async (p) => write(K.pin, await digest(p)),
-  check: async (p) => read(K.pin, null) === (await digest(p)),
+export const adminCode = {
+  async check(code) {
+    const r = await fetch('data/admin.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const a = await r.json();
+    return (await derive(code, unhex(a.salt), a.iterations)) === a.hash;
+  },
+  async make(code) {
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iterations = 600000;
+    return { salt: hex(salt), iterations, hash: await derive(code, salt, iterations) };
+  },
 };

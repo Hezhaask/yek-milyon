@@ -15,8 +15,7 @@
 <section id="gate" class="gate">
   <form id="gateForm" class="gate-card">
     <h1>بەڕێوەبردنی پرسیارەکان</h1>
-    <p id="gateText"></p>
-    <label class="field"><span>کۆدی چوونەژوورەوە</span><input class="in" id="pinInput" type="password" inputmode="numeric" minlength="4" maxlength="32" required autocomplete="off"></label>
+    <label class="field"><span>کۆدی چوونەژوورەوە</span><input class="in" id="pinInput" type="password" maxlength="80" required autocomplete="current-password" dir="ltr"></label>
     <p class="err" id="gateErr" role="alert"></p>
     <button class="btn gold">چوونەژوورەوە</button>
     <a href="index.html">گەڕانەوە بۆ یارییەکە</a>
@@ -30,12 +29,13 @@
   </header>
   <div class="actions">
     <button class="btn gold" id="add">پرسیاری نوێ</button>
-    <button class="btn ghost" id="export">داگرتنی questions.json</button>
-    <label class="btn ghost file">هێنانی فایل<input type="file" id="import" accept="application/json,.json"></label>
+    <button class="btn ghost" id="export">داگرتنی questions.dat</button>
+    <label class="btn ghost file">هێنانی فایل<input type="file" id="import" accept=".dat,.json"></label>
+    <button class="btn ghost" id="code">گۆڕینی کۆد</button>
     <button class="btn ghost" id="reset">گەڕانەوە بۆ وەشانی بڵاوکراوە</button>
   </div>
   <details class="help"><summary>چۆن گۆڕانکارییەکان بۆ هەموو یاریزانان بڵاو دەکرێنەوە؟</summary>
-    <p>گۆڕانکارییەکان سەرەتا تەنها لەسەر ئەم ئامێرە کار دەکەن، تا بتوانیت تاقییان بکەیتەوە. بۆ بڵاوکردنەوە: «داگرتنی questions.json» دابگرە، پاشان فایلەکە لە ناو فۆڵدەری <code>data</code>ی ڕیپۆکەت لە GitHub لە شوێنی فایلە کۆنەکە دابنێ. دوای یەک دوو خولەک یاریزانان وەشانی نوێ وەردەگرن. لە کۆتاییدا لێرە «گەڕانەوە بۆ وەشانی بڵاوکراوە» دابگرە.</p>
+    <p>گۆڕانکارییەکان سەرەتا تەنها لەسەر ئەم ئامێرە کار دەکەن، تا بتوانیت تاقییان بکەیتەوە. بۆ بڵاوکردنەوە: «داگرتنی questions.dat» دابگرە، پاشان فایلەکە لە ناو فۆڵدەری <code>data</code>ی ڕیپۆکەت لە GitHub لە شوێنی فایلە کۆنەکە دابنێ. دوای یەک دوو خولەک یاریزانان وەشانی نوێ وەردەگرن. لە کۆتاییدا لێرە «گەڕانەوە بۆ وەشانی بڵاوکراوە» دابگرە.</p>
   </details>
   <section aria-label="دابەشبوونی پرسیارەکان بەسەر ئاستەکاندا"><div class="grid15" id="levels"></div></section>
   <div class="filters">
@@ -68,6 +68,12 @@
   </form>
 </dialog>
 <dialog id="ask" class="modal small"><form method="dialog"><h3 id="askTitle"></h3><p id="askText"></p><div class="row"><button class="btn gold" value="yes" id="askYes"></button><button class="btn ghost" value="no">نەخێر</button></div></form></dialog>
+<dialog id="codeBox" class="modal"><form id="codeForm"><h3>گۆڕینی کۆدی بەڕێوەبەر</h3>
+  <p class="hint">فایلی admin.json دادەگیرێت. لە فۆڵدەری data لە GitHub لە شوێنی فایلە کۆنەکە دایبنێ تا کۆدە نوێیەکە کار بکات.</p>
+  <label class="field"><span>کۆدی نوێ (لانیکەم ١٠ پیت)</span><input class="in" id="code1" type="password" maxlength="80" autocomplete="new-password" dir="ltr"></label>
+  <label class="field"><span>دووبارەکردنەوەی کۆد</span><input class="in" id="code2" type="password" maxlength="80" autocomplete="new-password" dir="ltr"></label>
+  <p class="err" id="codeErr" role="alert"></p>
+  <div class="row"><button class="btn gold">داگرتنی admin.json</button><button type="button" class="btn ghost" id="codeCancel">داخستن</button></div></form></dialog>
 <div id="toast" role="status"></div>
 <script type="module" src="js/admin.js"></script>
 </body>
