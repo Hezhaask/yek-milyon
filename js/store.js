@@ -1,0 +1,128 @@
+/** بارکردن، پشکنین و پاشەکەوتکردنی داتا. هەموو شتێک لەسەر ئامێرەکە دەمێنێتەوە. */
+export const LEVELS = [1000, 2000, 3000, 5000, 10000, 20000, 30000, 50000, 75000, 100000, 150000, 250000, 500000, 750000, 1000000];
+export const HAVENS = [5, 10];
+export const LETTERS = ['A', 'B', 'C', 'D'];
+export const DEFAULT_CATEGORIES = {
+  aqida: 'عەقیدە و تەوحید', fiqh: 'فیقه و عیبادەت', tafsir: 'تەفسیر و قورئان', hadith: 'زانستی حەدیس',
+  prophets: 'ژیانی پێغەمبەران', sira: 'سیرەی پێغەمبەر ﷺ', sahaba: 'هاوەڵانی پێغەمبەر ﷺ', history: 'مێژووی ئیسلام',
+  scholars: 'زانایانی ئیسلام', akhlaq: 'ئەخلاق و ئاداب', general: 'زانیاریی گشتیی ئیسلامی',
+};
+const K = { bank: 'ym.bank', settings: 'ym.settings', history: 'ym.history', seen: 'ym.seen', pin: 'ym.pin' };
+
+export const digits = (v) => String(v).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+export const points = (n) => digits(String(n).replace(/\B(?=(\d{3})+$)/g, '٬'));
+export const difficulty = (lv) => (lv <= 5 ? 'ئاسان' : lv <= 10 ? 'مامناوەند' : 'قورس');
+
+const read = (k, fallback) => { try { const v = localStorage.getItem(k); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } };
+const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+const drop = (k) => { try { localStorage.removeItem(k); } catch { /* بەردەست نییە */ } };
+
+export function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  n.append(...kids.filter((x) => x !== null && x !== undefined));
+  return n;
+}
+
+export function shuffle(list) {
+  const a = [...list];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+const str = (v, max = 600) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+/** پرسیارێک پاک دەکاتەوە؛ هەڵەکان وەک لیست دەگەڕێنێتەوە. پرسیاری بێ سەرچاوە قبوڵ ناکرێت. */
+export function cleanQuestion(raw, categories = DEFAULT_CATEGORIES) {
+  const errors = [];
+  const q = {
+    id: str(raw?.id, 60) || `u${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    level: Number(raw?.level), category: str(raw?.category, 40), question: str(raw?.question),
+    options: Array.isArray(raw?.options) ? raw.options.map((o) => str(o, 200)) : [],
+    answer: Number(raw?.answer), hint: str(raw?.hint), note: str(raw?.note),
+    sources: (Array.isArray(raw?.sources) ? raw.sources : []).map((s) => ({ title: str(s?.title, 200), loc: str(s?.loc, 200) })).filter((s) => s.title),
+    enabled: raw?.enabled !== false, pinned: raw?.pinned === true,
+  };
+  if (!q.question) errors.push('دەقی پرسیار بەتاڵە.');
+  if (q.options.length !== 4 || q.options.some((o) => !o)) errors.push('هەر چوار هەڵبژاردەکە پێویستن.');
+  else if (new Set(q.options).size !== 4) errors.push('دوو هەڵبژاردە هاوشێوەن.');
+  if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer > 3) errors.push('وەڵامی دروست دیاری نەکراوە.');
+  if (!Number.isInteger(q.level) || q.level < 1 || q.level > 15) errors.push('ئاست دەبێت لە ١ تا ١٥ بێت.');
+  if (!Object.hasOwn(categories, q.category)) errors.push('بابەت دیاری نەکراوە.');
+  if (!q.sources.length) errors.push('سەرچاوە پێویستە: پرسیاری بێ سەرچاوە ناچێتە ناو یارییەکە.');
+  else if (q.sources.some((s) => !s.loc)) errors.push('ژمارەی حەدیس، ئایەت یان لاپەڕەی سەرچاوە بنووسە.');
+  return { q, errors };
+}
+
+export function cleanBank(raw) {
+  if (!raw || !Array.isArray(raw.questions)) throw new Error('پێکهاتەی فایلەکە دروست نییە.');
+  const ids = new Set(), questions = [], rejected = [];
+  raw.questions.forEach((r, i) => {
+    const { q, errors } = cleanQuestion(r);
+    if (ids.has(q.id)) q.id += `-${i}`;
+    ids.add(q.id);
+    if (errors.length) rejected.push({ index: i + 1, errors }); else questions.push(q);
+  });
+  return { version: Number(raw.version) || 1, updated: str(raw.updated, 30), questions, rejected };
+}
+
+export async function loadPublished() {
+  const r = await fetch('data/questions.json', { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return cleanBank(await r.json());
+}
+export function localBank() {
+  const raw = read(K.bank, null);
+  if (!raw) return null;
+  try { return cleanBank(raw); } catch { return null; }
+}
+export const saveLocalBank = (b) => write(K.bank, { version: b.version, updated: b.updated, questions: b.questions });
+export const clearLocalBank = () => drop(K.bank);
+
+/** یەک پرسیار بۆ هەر ئاستێک: سەرەتا دیاریکراوەکان، پاشان ئەوانەی ماوەیەکە نەبینراون. */
+export function buildGame(bank) {
+  const seen = read(K.seen, []), used = new Set(), game = [];
+  const active = bank.questions.filter((q) => q.enabled);
+  for (let lv = 1; lv <= 15; lv++) {
+    const near = [...active].filter((q) => !used.has(q.id)).sort((a, b) => Math.abs(a.level - lv) - Math.abs(b.level - lv));
+    if (!near.length) throw new Error('بۆ یارییەک لانیکەم ١٥ پرسیاری چالاک پێویستە.');
+    let pool = near.filter((q) => q.level === near[0].level);
+    const pinned = pool.filter((q) => q.pinned);
+    if (pinned.length) pool = pinned;
+    pool = shuffle(pool);
+    const lastCat = game.at(-1)?.category;
+    pool.sort((a, b) => (seen.lastIndexOf(a.id) - seen.lastIndexOf(b.id)) || ((a.category === lastCat) - (b.category === lastCat)));
+    const q = pool[0]; used.add(q.id);
+    const order = shuffle([0, 1, 2, 3]);
+    game.push({ ...q, level: lv, options: order.map((i) => q.options[i]), answer: order.indexOf(q.answer) });
+  }
+  return game;
+}
+export const markSeen = (id) => write(K.seen, [...read(K.seen, []).filter((x) => x !== id), id].slice(-300));
+
+export const settings = {
+  get: () => ({ volume: 0.8, muted: false, mode: 'full', motion: true, name: '', ...read(K.settings, {}) }),
+  set: (patch) => { const s = { ...settings.get(), ...patch }; write(K.settings, s); return s; },
+};
+export const history = {
+  all: () => { const h = read(K.history, []); return Array.isArray(h) ? h : []; },
+  add: (r) => write(K.history, [r, ...history.all()].slice(0, 60)),
+  clear: () => drop(K.history),
+  best: () => [...history.all()].sort((a, b) => b.score - a.score || b.correct - a.correct),
+};
+
+async function digest(pin) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`yek-milyon:${pin}`));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+export const pin = {
+  exists: () => !!read(K.pin, null),
+  set: async (p) => write(K.pin, await digest(p)),
+  check: async (p) => read(K.pin, null) === (await digest(p)),
+};

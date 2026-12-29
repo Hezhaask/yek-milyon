@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>یەک ملیۆن – زانیاریی ئایینی</title>
+<meta name="description" content="یاریی زانیاریی ئایینی بە کوردیی سۆرانی: ١٥ پرسیار، چوار یارمەتی، و ڕێگای یەک ملیۆن خاڵ.">
+<meta name="theme-color" content="#040b09">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="یەک ملیۆن">
+<meta property="og:title" content="یەک ملیۆن – زانیاریی ئایینی">
+<meta property="og:description" content="١٥ پرسیار، چوار یارمەتی، و ڕێگای یەک ملیۆن خاڵ.">
+<meta property="og:image" content="https://hezhaask.github.io/yek-milyon/icons/og.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/kufi-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/naskh-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-screen="splash">
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+
+<!-- Splash / Loading -->
+<section class="screen splash" id="splash" aria-label="بارکردن">
+  <div class="emblem" aria-hidden="true"><i></i><i></i><b>١</b></div>
+  <p class="wordmark"><span>یەک ملیۆن</span><small>زانیاریی ئایینی</small></p>
+  <div class="loader" id="loader" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="بارکردن"><span></span></div>
+  <p class="load-text" id="loadText">ستۆدیۆ ئامادە دەکرێت…</p>
+  <button class="btn gold big" id="enter" hidden>چوونە ناو ستۆدیۆ</button>
+</section>
+
+<!-- Home -->
+<section class="screen home" id="home" hidden>
+  <div class="emblem" aria-hidden="true"><i></i><i></i><b>١</b></div>
+  <h1 class="wordmark"><span>یەک ملیۆن</span><small>زانیاریی ئایینی</small></h1>
+  <p class="tagline">پازدە پرسیار، چوار یارمەتی، یەک وەڵامی کۆتایی.</p>
+  <label class="name-field"><span>ناوی یاریزان</span><input id="playerName" maxlength="24" autocomplete="nickname" placeholder="ناوت بنووسە"></label>
+  <button class="btn gold big" id="start">دەستپێکردنی یاری</button>
+  <nav class="home-nav">
+    <button class="btn ghost" data-open="rules">یاساکان</button>
+    <button class="btn ghost" data-open="scores">ئەنجامەکان</button>
+    <button class="btn ghost" data-open="prefs">ڕێکخستن</button>
+  </nav>
+  <p class="home-foot"><span id="bankInfo"></span> <a href="admin.html">بەڕێوەبردنی پرسیارەکان</a></p>
+</section>
+
+<!-- Game -->
+<section class="screen game" id="game" hidden>
+  <ol class="ladder" id="ladder" aria-label="ئاستەکانی یاری"></ol>
+  <div class="floor">
+    <header class="bar">
+      <div class="counter"><small>پرسیار</small><b id="qNo"></b></div>
+      <div class="score"><small>خاڵی بەدەستهاتوو</small><b id="qScore"></b></div>
+      <div class="bar-actions">
+        <button class="icon" id="muteBtn" aria-label="بێدەنگکردن"></button>
+        <button class="icon" data-open="prefs" aria-label="ڕێکخستن"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+      </div>
+    </header>
+    <div class="podium">
+      <div class="question" id="qBox">
+        <span class="cat" id="qCat"></span>
+        <h2 id="qText" tabindex="-1"></h2>
+      </div>
+      <div class="answers" id="answers"></div>
+    </div>
+    <footer class="desk">
+      <div class="panel" id="panel" aria-live="polite"></div>
+      <div class="tools" id="tools">
+        <button class="life" data-life="fifty"><b dir="ltr">50:50</b><span>دوو هەڵە بسڕەوە</span></button>
+        <button class="life" data-life="phone"><svg viewBox="0 0 24 24"><path d="M6 3h3l2 5-2.5 1.7a12 12 0 0 0 5.8 5.8L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/></svg><span>تەلەفۆن بۆ هاوڕێ</span></button>
+        <button class="life" data-life="audience"><svg viewBox="0 0 24 24"><path d="M5 20v-7M10 20V6M15 20v-10M20 20V9"/></svg><span>ڕای جەماوەر</span></button>
+        <button class="life" data-life="scholar"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.6-5-2-8-2v14c3 0 6 .4 8 2 2-1.6 5-2 8-2V4c-3 0-6 .4-8 2zM12 6v14"/></svg><span>پرسیار لە زانایەک</span></button>
+        <button class="btn ghost leave" id="leave">پاشگەزبوونەوە</button>
+      </div>
+    </footer>
+  </div>
+</section>
+
+<!-- Result -->
+<section class="screen result" id="result" hidden>
+  <p class="result-kicker" id="rKicker"></p>
+  <h2 class="result-score"><b id="rScore"></b><small>خاڵ</small></h2>
+  <p class="result-msg" id="rMsg"></p>
+  <dl class="stats" id="rStats"></dl>
+  <div class="row">
+    <button class="btn gold" id="again">دووبارە یاری بکە</button>
+    <button class="btn ghost" id="share">هاوبەشکردن</button>
+    <button class="btn ghost" id="toHome">سەرەتا</button>
+  </div>
+  <div class="review" id="rReview"></div>
+</section>
+
+<!-- پەردەی ناساندنی پرسیار -->
+<div class="curtain" id="curtain" aria-hidden="true"><div><small></small><b></b><em></em></div></div>
+
+<dialog id="prefs" class="modal">
+  <form method="dialog">
+    <h3>ڕێکخستن</h3>
+    <label class="field"><span>بەرزیی دەنگ <output id="volOut"></output></span><input type="range" id="vol" min="0" max="100" step="5"></label>
+    <label class="switch"><input type="checkbox" id="soundOn"><span>دەنگ چالاک بێت</span></label>
+    <fieldset><legend>شێوازی دەنگ</legend>
+      <label class="switch"><input type="radio" name="mode" value="full"><span>سینەمایی تەواو، لەگەڵ پاشبنەمای گرژی</span></label>
+      <label class="switch"><input type="radio" name="mode" value="fx"><span>تەنها ئەفێکتی ڕووداوەکان، بێ پاشبنەما</span></label>
+    </fieldset>
+    <label class="switch"><input type="checkbox" id="motion"><span>جووڵەی ڕووناکی و ئەفێکتەکان</span></label>
+    <button type="button" class="btn ghost" id="fullscreen">پڕ بە شاشە</button>
+    <p class="hint" id="fsHint" hidden>لە iPhone: لە Safari دوگمەی Share دابگرە و «Add to Home Screen» هەڵبژێرە؛ یارییەکە پڕ بە شاشە دەکرێتەوە.</p>
+    <button type="button" class="btn ghost" id="install" hidden>دامەزراندن لەسەر ئامێر</button>
+    <button class="btn gold">داخستن</button>
+  </form>
+</dialog>
+
+<dialog id="rules" class="modal">
+  <form method="dialog">
+    <h3>یاساکانی یاری</h3>
+    <ul>
+      <li>١٥ پرسیار هەن، لە ئاسانەوە بۆ زۆر قورس. هەر پرسیارێک یەک وەڵامی دروستی هەیە.</li>
+      <li>وەڵامێک هەڵبژێرە، پاشان وەک «وەڵامی کۆتایی» پشتڕاستی بکەرەوە.</li>
+      <li>دوای پرسیاری ٥ (١٠٬٠٠٠) و ١٠ (١٠٠٬٠٠٠) خاڵەکەت پارێزراوە، تەنانەت ئەگەر دواتر هەڵە بکەیت.</li>
+      <li>پێش وەڵامدانەوە دەتوانیت پاشگەز ببیتەوە و هەموو خاڵەکانت بپارێزیت.</li>
+      <li>هەر یارمەتییەک تەنها یەک جار لە یارییەکدا بەکاردێت. وەڵامی هاوڕێ و جەماوەر دروستکراوی یارییەکەیە و دەکرێت هەڵە بێت.</li>
+      <li>خاڵەکان تەنها نمرەی یارین و هیچ بەهایەکی داراییان نییە.</li>
+    </ul>
+    <button class="btn gold">تێگەیشتم</button>
+  </form>
+</dialog>
+
+<dialog id="scores" class="modal"><form method="dialog"><h3>باشترین ئەنجامەکان</h3><div id="scoreList"></div><div class="row"><button class="btn gold">داخستن</button><button type="button" class="btn ghost" id="clearScores">سڕینەوەی هەموو</button></div></form></dialog>
+
+<dialog id="ask" class="modal small"><form method="dialog"><h3 id="askTitle"></h3><p id="askText"></p><div class="row"><button class="btn gold" value="yes" id="askYes"></button><button class="btn ghost" value="no" id="askNo"></button></div></form></dialog>
+
+<noscript><p class="noscript">بۆ یاریکردن، JavaScript لە وێبگەڕەکەت چالاک بکە.</p></noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

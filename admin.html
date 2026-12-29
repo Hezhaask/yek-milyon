@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>بەڕێوەبردنی پرسیارەکان – یەک ملیۆن</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#06251c">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin">
+<section id="gate" class="gate">
+  <form id="gateForm" class="gate-card">
+    <h1>بەڕێوەبردنی پرسیارەکان</h1>
+    <p id="gateText"></p>
+    <label class="field"><span>کۆدی چوونەژوورەوە</span><input class="in" id="pinInput" type="password" inputmode="numeric" minlength="4" maxlength="32" required autocomplete="off"></label>
+    <p class="err" id="gateErr" role="alert"></p>
+    <button class="btn gold">چوونەژوورەوە</button>
+    <a href="index.html">گەڕانەوە بۆ یارییەکە</a>
+  </form>
+</section>
+
+<main id="app" hidden>
+  <header class="top">
+    <div><h1>بەڕێوەبردنی پرسیارەکان</h1><p id="state"></p></div>
+    <a class="btn ghost" href="index.html">یارییەکە</a>
+  </header>
+  <div class="actions">
+    <button class="btn gold" id="add">پرسیاری نوێ</button>
+    <button class="btn ghost" id="export">داگرتنی questions.json</button>
+    <label class="btn ghost file">هێنانی فایل<input type="file" id="import" accept="application/json,.json"></label>
+    <button class="btn ghost" id="reset">گەڕانەوە بۆ وەشانی بڵاوکراوە</button>
+  </div>
+  <details class="help"><summary>چۆن گۆڕانکارییەکان بۆ هەموو یاریزانان بڵاو دەکرێنەوە؟</summary>
+    <p>گۆڕانکارییەکان سەرەتا تەنها لەسەر ئەم ئامێرە کار دەکەن، تا بتوانیت تاقییان بکەیتەوە. بۆ بڵاوکردنەوە: «داگرتنی questions.json» دابگرە، پاشان فایلەکە لە ناو فۆڵدەری <code>data</code>ی ڕیپۆکەت لە GitHub لە شوێنی فایلە کۆنەکە دابنێ. دوای یەک دوو خولەک یاریزانان وەشانی نوێ وەردەگرن. لە کۆتاییدا لێرە «گەڕانەوە بۆ وەشانی بڵاوکراوە» دابگرە.</p>
+  </details>
+  <section aria-label="دابەشبوونی پرسیارەکان بەسەر ئاستەکاندا"><div class="grid15" id="levels"></div></section>
+  <div class="filters">
+    <input class="in" id="search" type="search" placeholder="گەڕان لە پرسیار، وەڵام یان سەرچاوەدا" aria-label="گەڕان">
+    <select class="in" id="fCat" aria-label="بابەت"></select>
+  </div>
+  <p id="count" class="muted"></p>
+  <div id="list" class="list"></div>
+</main>
+
+<dialog id="editor" class="modal wide">
+  <form id="qForm" novalidate>
+    <h3 id="edTitle"></h3>
+    <label class="field"><span>دەقی پرسیار</span><textarea class="in" name="question" rows="3" maxlength="600"></textarea></label>
+    <fieldset><legend>هەڵبژاردەکان (وەڵامی دروست نیشانە بکە)</legend><div id="opts" class="opts"></div></fieldset>
+    <div class="two">
+      <label class="field"><span>بابەت</span><select class="in" name="category"></select></label>
+      <label class="field"><span>ئاست / قورسایی</span><select class="in" name="level"></select></label>
+    </div>
+    <fieldset><legend>سەرچاوە (پێویستە)</legend>
+      <div class="two"><label class="field"><span>ناوی کتێب</span><input class="in" name="t0" maxlength="200" placeholder="صحيح البخاري"></label><label class="field"><span>ژمارەی حەدیس، ئایەت یان لاپەڕە</span><input class="in" name="l0" maxlength="200" placeholder="حەدیسی ٨"></label>
+      <label class="field"><span>سەرچاوەی دووەم (ئارەزوومەندانە)</span><input class="in" name="t1" maxlength="200"></label><label class="field"><span>ژمارەکەی</span><input class="in" name="l1" maxlength="200"></label></div>
+    </fieldset>
+    <label class="field"><span>ڕێنمایی زانستی (بۆ یارمەتیی «پرسیار لە زانایەک»؛ وەڵامەکە ئاشکرا مەکە)</span><textarea class="in" name="hint" rows="2" maxlength="600"></textarea></label>
+    <label class="field"><span>ڕوونکردنەوە (دوای وەڵامدانەوە پیشان دەدرێت)</span><textarea class="in" name="note" rows="2" maxlength="600"></textarea></label>
+    <label class="switch"><input type="checkbox" name="enabled"><span>چالاک: دەکرێت لە یاریدا دەربکەوێت</span></label>
+    <label class="switch"><input type="checkbox" name="pinned"><span>دیاریکراو بۆ ئەم ئاستە: پێش پرسیارەکانی تر هەڵدەبژێردرێت</span></label>
+    <ul class="err" id="edErr" role="alert"></ul>
+    <div class="row"><button class="btn gold">پاشەکەوتکردن</button><button type="button" class="btn ghost" id="cancel">داخستن</button></div>
+  </form>
+</dialog>
+<dialog id="ask" class="modal small"><form method="dialog"><h3 id="askTitle"></h3><p id="askText"></p><div class="row"><button class="btn gold" value="yes" id="askYes"></button><button class="btn ghost" value="no">نەخێر</button></div></form></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>
