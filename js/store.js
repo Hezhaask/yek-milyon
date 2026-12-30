@@ -10,7 +10,8 @@ export const DEFAULT_CATEGORIES = {
 const K = { bank: 'ym.bank', settings: 'ym.settings', history: 'ym.history', seen: 'ym.seen' };
 
 export const digits = (v) => String(v).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
-export const points = (n) => digits(String(n).replace(/\B(?=(\d{3})+$)/g, '٬'));
+/** خاڵەکان بە ژمارەی ئینگلیزی و بێ جیاکەرەوە: 5000 */
+export const points = (n) => String(n);
 export const difficulty = (lv) => (lv <= 5 ? 'ئاسان' : lv <= 10 ? 'مامناوەند' : 'قورس');
 
 const read = (k, fallback) => { try { const v = localStorage.getItem(k); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } };

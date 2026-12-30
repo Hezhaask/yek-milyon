@@ -75,7 +75,7 @@ export class Stage {
 
   resize() {
     const d = Math.min(devicePixelRatio || 1, 1.5);
-    this.w = innerWidth; this.h = innerHeight;
+    this.w = innerWidth; this.h = this.cv.clientHeight || innerHeight;
     this.cv.width = Math.round(this.w * d); this.cv.height = Math.round(this.h * d);
     this.g.setTransform(d, 0, 0, d, 0, 0);
     this.floor = this.#drawFloor();
