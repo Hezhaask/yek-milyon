@@ -1,13 +1,42 @@
 /** دیمەنی ستۆدیۆ: ڕووناکییە جووڵاوەکان، زەویی نەخشدار، تۆز و پارچە زێڕینەکان (Canvas 2D). */
 const TAU = Math.PI * 2;
+/** focus: چەندێک ڕووناکییەکان لەسەر خانەی پرسیار کۆ دەبنەوە. flash: تیشکی ساتی گۆڕان. */
 const MOODS = {
-  idle:  { beam: [232, 193, 90],  glow: [16, 96, 70],  power: 0.75, spread: 1,    speed: 0.6 },
-  play:  { beam: [150, 225, 190], glow: [13, 82, 62],  power: 0.6,  spread: 0.85, speed: 0.5 },
-  tense: { beam: [240, 200, 100], glow: [70, 54, 14],  power: 0.95, spread: 0.3,  speed: 0.22 },
-  win:   { beam: [120, 255, 180], glow: [20, 150, 90], power: 1.2,  spread: 1.3,  speed: 1.8 },
-  gold:  { beam: [255, 218, 120], glow: [140, 100, 20], power: 1.4, spread: 1.5,  speed: 2.2 },
-  lose:  { beam: [215, 70, 60],   glow: [90, 18, 18],  power: 0.6,  spread: 0.4,  speed: 0.15 },
+  idle:  { beam: [240, 200, 105], glow: [18, 104, 78],  power: 0.8,  spread: 1,   speed: 0.6,  focus: 0,    flash: 0 },
+  play:  { beam: [140, 235, 195], glow: [12, 88, 68],   power: 0.72, spread: 0.8, speed: 0.55, focus: 0.15, flash: 0.12 },
+  tense: { beam: [255, 196, 88],  glow: [58, 40, 8],    power: 1.15, spread: 0.1, speed: 0.4,  focus: 0.96, flash: 0 },
+  win:   { beam: [110, 255, 180], glow: [18, 150, 92],  power: 1.25, spread: 1.4, speed: 2,    focus: 0,    flash: 0.6 },
+  gold:  { beam: [255, 218, 120], glow: [104, 74, 14],  power: 1.12, spread: 1.6, speed: 2.4,  focus: 0,    flash: 0.75 },
+  lose:  { beam: [230, 66, 54],   glow: [84, 14, 14],   power: 0.62, spread: 0.3, speed: 0.2,  focus: 0.3,  flash: 0.3 },
 };
+const NUMS = ['power', 'spread', 'speed', 'focus'];
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+/** تیشکێکی نەرم: لە ناوەڕاستدا چڕ و لە لێوارەکاندا دەتوێتەوە */
+function beamMask() {
+  const W = 128, H = 384, c = canvas(W, H), g = c.getContext('2d'), im = g.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = y / H, half = 0.025 + 0.4 * v, d = Math.abs(x / W - 0.5) / half;
+    const a = (Math.exp(-d * d * 3) * 0.7 + Math.exp(-d * d * 22) * 0.45) * (1 - v) ** 1.5 * Math.min(1, v * 30 + 0.3);
+    const k = (y * W + x) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = 255; im.data[k + 3] = Math.min(255, a * 255);
+  }
+  g.putImageData(im, 0, 0); return c;
+}
+function glowMask() {
+  const c = canvas(128, 128), g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(255,255,255,.5)'); r.addColorStop(0.5, 'rgba(255,255,255,.13)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128); return c;
+}
+/** وێنەیەکی سپی بە ڕەنگی ئێستای ڕووناکی دەپۆشێت */
+class Tinted {
+  constructor(mask) { this.mask = mask; this.c = canvas(mask.width, mask.height); this.g = this.c.getContext('2d'); }
+  paint(color) {
+    const { g, c } = this;
+    g.globalCompositeOperation = 'copy'; g.drawImage(this.mask, 0, 0);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+    return c;
+  }
+}
 
 function starPath(g, x, y, r, rot = 0) {
   g.beginPath();
@@ -21,7 +50,8 @@ function starPath(g, x, y, r, rot = 0) {
 export class Stage {
   constructor(canvas) {
     this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false });
-    this.cur = structuredClone(MOODS.idle); this.target = MOODS.idle;
+    this.moods = structuredClone(MOODS); this.cur = structuredClone(MOODS.idle); this.flash = 0;
+    this.beam = new Tinted(beamMask()); this.halo = new Tinted(glowMask()); this.target = this.moods.idle;
     this.t = 0; this.last = 0; this.bits = [];
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.dust = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 1.5 + 0.4, s: Math.random() * 0.012 + 0.004, p: Math.random() * TAU }));
@@ -32,7 +62,16 @@ export class Stage {
   }
 
   setReduced(v) { this.reduced = v; }
-  mood(name) { this.target = MOODS[name] || MOODS.idle; }
+  mood(name) {
+    this.target = this.moods[name] || this.moods.idle;
+    if (!this.reduced) this.flash = Math.max(this.flash, this.target.flash);
+  }
+
+  /** هەتا ئاستەکە بەرزتر بێت، ستۆدیۆکە تاریکتر و ڕووناکییەکان زێڕینتر دەبن */
+  level(lv) {
+    const k = (lv - 1) / 14, a = MOODS.play, mix = (x, y) => x + (y - x) * k;
+    this.moods.play = { ...a, beam: a.beam.map((v, i) => mix(v, [255, 205, 110][i])), glow: a.glow.map((v, i) => mix(v, [34, 44, 26][i])), power: mix(a.power, 0.95), focus: mix(a.focus, 0.6) };
+  }
 
   resize() {
     const d = Math.min(devicePixelRatio || 1, 1.5);
@@ -79,39 +118,68 @@ export class Stage {
     if (this.reduced && now - this.last < 100) return;
     this.last = now;
     const m = this.cur, T = this.target, e = 1 - Math.exp(-dt * 3.2);
-    for (const k of ['power', 'spread', 'speed']) m[k] += (T[k] - m[k]) * e;
+    for (const k of NUMS) m[k] += (T[k] - m[k]) * e;
     for (const k of ['beam', 'glow']) for (let i = 0; i < 3; i++) m[k][i] += (T[k][i] - m[k][i]) * e;
     this.t += dt * m.speed * (this.reduced ? 0 : 1);
+    this.flash *= Math.exp(-dt * 2.6);
     this.#draw(dt);
+  }
+
+  /** دەروازەی ستۆدیۆ: تاقە ئیسلامییە ڕووناکەکان، هەریەک لە دوای ئەوی تر دەدرەوشێتەوە */
+  #portal(col) {
+    const { g, w, h, cur: m, t } = this, base = h * 0.87, unit = Math.min(w * 0.62, h * 0.5);
+    g.lineCap = 'round';
+    for (let k = 0; k < 4; k++) {
+      const a = unit * (0.62 + 0.3 * k), top = base - h * (0.6 + 0.11 * k), spring = top + a * 1.2;
+      const p = new Path2D();
+      p.moveTo(w / 2 - a, base); p.lineTo(w / 2 - a, spring);
+      p.bezierCurveTo(w / 2 - a, spring - a * 0.62, w / 2 - a * 0.5, top + a * 0.34, w / 2, top);
+      p.bezierCurveTo(w / 2 + a * 0.5, top + a * 0.34, w / 2 + a, spring - a * 0.62, w / 2 + a, spring);
+      p.lineTo(w / 2 + a, base);
+      const pulse = 0.5 + 0.5 * Math.sin(t * 2.4 - k * 1.1), f = (0.35 + 0.65 * pulse) * m.power * (1 - k * 0.13);
+      for (const [lw, al] of [[20, 0.035], [9, 0.07], [2, 0.42]]) { g.lineWidth = lw; g.strokeStyle = col(m.beam, al * f); g.stroke(p); }
+      // تیشکی ڕاکردوو بەسەر تاقەکەدا
+      const run = a * 0.9, gap = a * 3.1;
+      g.setLineDash([run, gap]); g.lineDashOffset = -t * 210 - k * 130;
+      g.lineWidth = 7; g.strokeStyle = col(m.beam, 0.13 * m.power); g.stroke(p);
+      g.lineWidth = 2.2; g.strokeStyle = col([255, 246, 215], 0.62 * m.power); g.stroke(p);
+      g.setLineDash([]);
+    }
   }
 
   #draw(dt) {
     const { g, w, h, cur: m, t } = this;
     const col = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
-    g.globalCompositeOperation = 'source-over';
-    g.fillStyle = '#040b09'; g.fillRect(0, 0, w, h);
-    let gr = g.createRadialGradient(w / 2, h * 0.38, 0, w / 2, h * 0.38, Math.max(w, h) * 0.75);
-    gr.addColorStop(0, col(m.glow, 0.75)); gr.addColorStop(0.55, col(m.glow, 0.22)); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    const solid = col(m.beam, 1), beam = this.beam.paint(solid), halo = this.halo.paint(solid);
+    g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    g.fillStyle = '#030908'; g.fillRect(0, 0, w, h);
+    const gr = g.createRadialGradient(w / 2, h * 0.4, 0, w / 2, h * 0.4, Math.max(w, h) * 0.72);
+    gr.addColorStop(0, col(m.glow, 0.85)); gr.addColorStop(0.5, col(m.glow, 0.28)); gr.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = gr; g.fillRect(0, 0, w, h);
 
-    // زەوی
-    const fw = Math.max(w * 1.25, 760), fh = fw * 0.3, fy = h * 0.9;
-    g.save(); g.translate(w / 2, fy); g.scale(1, fh / fw); g.rotate(t * 0.12);
-    g.globalAlpha = 0.2 + 0.12 * m.power; g.drawImage(this.floor, -fw / 2, -fw / 2, fw, fw); g.restore();
-
-    // ڕووناکییەکان
     g.globalCompositeOperation = 'lighter';
-    const n = w < 700 ? 6 : 9, L = h * 1.15;
+    this.#portal(col);
+
+    // زەوی: درەوشانەوە، نەخش، و ئاسۆی ڕووناک
+    const fw = Math.max(w * 1.25, 760), fh = fw * 0.3, fy = h * 0.9;
+    g.globalAlpha = Math.min(1, 0.36 * m.power); g.drawImage(halo, w / 2 - fw * 0.62, fy - fh * 0.75, fw * 1.24, fh * 1.5);
+    g.save(); g.translate(w / 2, fy); g.scale(1, fh / fw); g.rotate(t * 0.12);
+    g.globalAlpha = Math.min(0.62, 0.22 + 0.2 * m.power); g.drawImage(this.floor, -fw / 2, -fw / 2, fw, fw); g.restore();
+
+    // تیشکەکان، چرا، و پەڵەی ڕووناکی لەسەر زەوی
+    const n = w < 700 ? 6 : 10, L = Math.hypot(w * 0.4, h) * 1.12;
     for (let i = 0; i < n; i++) {
-      const u = n === 1 ? 0 : i / (n - 1) - 0.5;
-      const x = w / 2 + u * w * 1.25;
-      const a = -u * 1.05 + Math.sin(t * 1.3 + i * 1.7) * 0.34 * m.spread;
-      const wd = 0.075 + 0.02 * Math.sin(t + i);
-      gr = g.createLinearGradient(x, -20, x + Math.sin(a) * L, Math.cos(a) * L);
-      gr.addColorStop(0, col(m.beam, 0.34 * m.power)); gr.addColorStop(0.35, col(m.beam, 0.1 * m.power)); gr.addColorStop(1, col(m.beam, 0));
-      g.fillStyle = gr; g.beginPath(); g.moveTo(x - 5, -20); g.lineTo(x + 5, -20);
-      g.lineTo(x + Math.sin(a + wd) * L, Math.cos(a + wd) * L); g.lineTo(x + Math.sin(a - wd) * L, Math.cos(a - wd) * L); g.fill();
+      const u = i / (n - 1) - 0.5, x = w / 2 + u * w * 1.12;
+      const sweep = -u * 0.95 + Math.sin(t * 1.3 + i * 1.7) * 0.36 * m.spread;
+      const aim = Math.atan2(w / 2 - x + Math.sin(t * 2 + i) * 14, h * 0.44);
+      const a = sweep + (aim - sweep) * m.focus, W = L * (0.3 - 0.08 * m.focus);
+      g.save(); g.translate(x, -8); g.rotate(-a);
+      g.globalAlpha = Math.min(1, (0.5 + 0.1 * Math.sin(t * 1.9 + i * 2.3)) * m.power); g.drawImage(beam, -W / 2, 0, W, L); g.restore();
+      const r = 34 + 16 * m.power; g.globalAlpha = Math.min(1, 0.85 * m.power); g.drawImage(halo, x - r, -r - 2, r * 2, r * 2);
+      const px = x + Math.tan(a) * fy;
+      if (m.focus < 0.7 && px > -120 && px < w + 120) { g.globalAlpha = 0.3 * m.power * (1 - m.focus); g.drawImage(halo, px - 110, fy - 26, 220, 52); }
     }
+    if (this.flash > 0.01) { const R = Math.max(w, h); g.globalAlpha = Math.min(0.7, this.flash); g.drawImage(halo, w / 2 - R, h * 0.42 - R, R * 2, R * 2); }
 
     // تۆز لەناو ڕووناکیدا
     g.fillStyle = col(m.beam, 1);

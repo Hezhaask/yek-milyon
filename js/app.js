@@ -127,7 +127,7 @@ async function askQuestion() {
   $('qBox').classList.remove('show'); $('answers').replaceChildren();
   $('qNo').textContent = `${digits(lv)} / ${digits(15)}`; $('qScore').textContent = points(banked(r));
   paintLadder(lv, r.passed); setPhase('busy');
-  stage.mood('play'); audio.stopBed(0.5); audio.play('question', lv);
+  stage.level(lv); stage.mood('play'); audio.stopBed(0.5); audio.play('question', lv);
   await curtain(lv === 15 ? 'پرسیاری کۆتایی' : `پرسیاری ${digits(lv)}`, points(LEVELS[r.i]), HAVENS.includes(lv) ? 'خاڵی پاراستن' : difficulty(lv), 2200);
 
   $('qCat').textContent = DEFAULT_CATEGORIES[q.category] || q.category;
