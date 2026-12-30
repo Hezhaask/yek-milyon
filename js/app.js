@@ -128,15 +128,15 @@ async function askQuestion() {
   $('qNo').textContent = `${digits(lv)} / ${digits(15)}`; $('qScore').textContent = points(banked(r));
   paintLadder(lv, r.passed); setPhase('busy');
   stage.level(lv); stage.mood('play'); audio.stopBed(0.5); audio.play('question', lv);
-  await curtain(lv === 15 ? 'پرسیاری کۆتایی' : `پرسیاری ${digits(lv)}`, points(LEVELS[r.i]), HAVENS.includes(lv) ? 'خاڵی پاراستن' : difficulty(lv), 2200);
+  await curtain(lv === 15 ? 'پرسیاری کۆتایی' : `پرسیاری ${digits(lv)}`, points(LEVELS[r.i]), HAVENS.includes(lv) ? 'خاڵی پاراستن' : difficulty(lv), 950);
 
   $('qCat').textContent = DEFAULT_CATEGORIES[q.category] || q.category;
   $('qText').textContent = q.question; $('qText').className = q.question.length > 78 ? 'long' : '';
   $('qBox').classList.add('show');
   $('answers').replaceChildren(...q.options.map((o, i) => el('button', { class: 'ans', type: 'button', onclick: () => choose(i) }, el('i', { text: LETTERS[i] }), el('span', { text: o }))));
   setPhase('busy');
-  await wait(1100);
-  for (const [i, b] of buttons().entries()) { b.classList.add('show'); audio.play('option', i); await wait(420); }
+  await wait(550);
+  for (const [i, b] of buttons().entries()) { b.classList.add('show'); audio.play('option', i); await wait(260); }
   markSeen(q.id);
   audio.startBed(bedFor(lv));
   setPhase('choose');
@@ -149,8 +149,8 @@ function choose(i) {
   run.picked = i; audio.play('select');
   buttons().forEach((b, k) => { b.classList.toggle('picked', k === i); b.setAttribute('aria-pressed', k === i); });
   setPhase('confirm');
-  $('panel').replaceChildren(el('h4', { text: `${LETTERS[i]} — ئەمە وەڵامی کۆتاییتە؟` }),
-    el('div', { class: 'row' }, el('button', { class: 'btn gold', type: 'button', id: 'final', text: 'بەڵێ، وەڵامی کۆتاییە', onclick: lockIn }),
+  $('panel').replaceChildren(
+    el('div', { class: 'row sure', role: 'group', 'aria-label': `دڵنیایت لە وەڵامی ${LETTERS[i]}؟` }, el('button', { class: 'btn gold', type: 'button', id: 'final', text: 'دڵنیام', onclick: lockIn }),
       el('button', { class: 'btn ghost', type: 'button', text: 'دەیگۆڕم', onclick: unpick })));
 }
 function unpick() {
@@ -171,14 +171,14 @@ const lockIn = guard(async () => {
   const ok = r.picked === q.answer;
   r.log.push({ q, picked: r.picked, ok });
   buttons()[q.answer].classList.add('right');
-  if (ok) await onCorrect(r, q, lv); else await onWrong(r, q, btn);
+  if (ok) await onCorrect(r, lv); else await onWrong(r, q, btn);
 });
 
-async function onCorrect(r, q, lv) {
+async function onCorrect(r, lv) {
   r.passed = lv;
   stage.mood('win'); audio.play('correct', lv); stage.burst(lv > 10 ? 110 : 55);
   $('qScore').textContent = points(LEVELS[lv - 1]); paintLadder(null, lv);
-  await wait(1900);
+  await wait(1700);
   if (lv === 15) {
     stage.mood('gold'); audio.play('million'); stage.rain(9);
     await curtain(r.name ? `پیرۆزە، ${r.name}` : 'پیرۆزە', points(1000000), 'گەیشتیتە لووتکەی یارییەکە', 8200, 'million');
@@ -186,9 +186,9 @@ async function onCorrect(r, q, lv) {
   }
   if (HAVENS.includes(lv)) {
     stage.mood('gold'); audio.play('haven'); stage.burst(140);
-    await curtain('خاڵی پاراستن', points(LEVELS[lv - 1]), 'ئەم خاڵە بۆت دەمێنێتەوە', 3100);
+    await curtain('خاڵی پاراستن', points(LEVELS[lv - 1]), 'ئەم خاڵە بۆت دەمێنێتەوە', 1900);
   }
-  explain(q, 'وەڵامی دروستە', `پرسیاری ${digits(lv + 1)}`, () => { r.i++; guard(askQuestion)(); });
+  r.i++; await askQuestion();
 }
 
 async function onWrong(r, q, btn) {
@@ -286,7 +286,7 @@ function finish(how) {
     x.picked !== null && !x.ok ? el('p', { text: `وەڵامی تۆ: ${x.q.options[x.picked]}` }) : null,
     el('p', { text: `وەڵامی دروست: ${x.q.options[x.q.answer]}` }), x.q.note ? el('p', { text: x.q.note }) : null, el('p', { class: 'src', text: `سەرچاوە: ${srcText(x.q)}` }));
   const miss = r.log.filter((x) => !x.ok), good = r.log.filter((x) => x.ok);
-  $('rReview').replaceChildren(...(miss.length ? [el('h3', { text: miss[0].picked === null ? 'پرسیاری وەڵامنەدراو' : 'هەڵەکان' }), ...miss.map(card)] : []), ...(good.length ? [el('h3', { text: 'وەڵامە دروستەکان' }), ...good.map(card)] : []));
+  $('rReview').replaceChildren(...(miss.length ? [el('h3', { text: miss[0].picked === null ? 'پرسیاری وەڵامنەدراو' : 'هەڵەکان' }), ...miss.map(card)] : []), ...(good.length ? [el('details', {}, el('summary', { text: `وەڵامە دروستەکان (${digits(good.length)})` }), ...good.map(card))] : []));
   $('share').onclick = () => shareResult(score, correct);
   show('result'); $('result').scrollTop = 0; countUp($('rScore'), score);
 }
