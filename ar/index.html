@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>المليون – مصطلح الحديث</title>
-<meta name="description" content="لعبة أسئلة في علم مصطلح الحديث: ١٥ سؤالًا، دقيقة لكل سؤال، وأربع وسائل مساعدة.">
+<meta name="description" content="لعبة أسئلة في علم مصطلح الحديث: ١٥ سؤالًا، وقت محدّد لكل سؤال، وأربع وسائل مساعدة.">
 <meta name="theme-color" content="#040b09">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
 <meta name="mobile-web-app-capable" content="yes">
@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="المليون">
 <meta property="og:title" content="المليون – مصطلح الحديث">
-<meta property="og:description" content="١٥ سؤالًا، دقيقة لكل سؤال، وأربع وسائل مساعدة.">
+<meta property="og:description" content="١٥ سؤالًا، وقت محدّد لكل سؤال، وأربع وسائل مساعدة.">
 <meta property="og:image" content="https://hezhaask.github.io/yek-milyon/ar/og.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
@@ -38,7 +38,7 @@
 <section class="screen home" id="home" hidden>
   <div class="emblem" aria-hidden="true"><i></i><i></i><b>١</b></div>
   <h1 class="wordmark"><span>المليون</span><small>مصطلح الحديث</small></h1>
-  <p class="tagline">خمسة عشر سؤالًا، ودقيقة واحدة لكل سؤال.</p>
+  <p class="tagline">خمسة عشر سؤالًا، و<span class="secs-text">٦٠ ثانية</span> لكل سؤال.</p>
   <label class="name-field"><span>اسم اللاعب</span><input id="playerName" maxlength="24" autocomplete="nickname" placeholder="اكتب اسمك"></label>
   <button class="btn gold big" id="start">ابدأ اللعبة</button>
   <nav class="home-nav">
@@ -106,6 +106,10 @@
     <h3>الإعدادات</h3>
     <label class="field"><span>مستوى الصوت <output id="volOut"></output></span><input type="range" id="vol" min="0" max="100" step="5"></label>
     <label class="switch"><input type="checkbox" id="soundOn"><span>تشغيل الصوت</span></label>
+    <fieldset><legend>وقت الإجابة لكل سؤال</legend>
+      <div class="seg"><label><input type="radio" name="secs" value="10"><span>١٠ ثوانٍ</span></label><label><input type="radio" name="secs" value="30"><span>٣٠ ثانية</span></label><label><input type="radio" name="secs" value="60"><span>٦٠ ثانية</span></label></div>
+      <p class="hint">إن غيّرته أثناء اللعب عمل من السؤال التالي.</p>
+    </fieldset>
     <fieldset><legend>السمة</legend>
       <div class="themes"><label><input type="radio" name="theme" value="emerald"><i style="--c:#14704f"></i><span>زمرّدي</span></label><label><input type="radio" name="theme" value="suna"><i style="--c:#8a6a45"></i><span>السنّة</span></label><label><input type="radio" name="theme" value="navy"><i style="--c:#1c4f9c"></i><span>أزرق ليلي</span></label><label><input type="radio" name="theme" value="violet"><i style="--c:#66319c"></i><span>بنفسجي</span></label><label><input type="radio" name="theme" value="wine"><i style="--c:#94264d"></i><span>خمري</span></label><label><input type="radio" name="theme" value="noir"><i style="--c:#3b3835"></i><span>أسود وذهبي</span></label></div>
     </fieldset>
@@ -122,7 +126,7 @@
     <h3>قواعد اللعبة</h3>
     <ul>
       <li>١٥ سؤالًا من السهل إلى الصعب جدًّا، ولكل سؤال إجابة صحيحة واحدة.</li>
-      <li>لديك دقيقة واحدة لكل سؤال. إذا انتهى الوقت وقد اخترت إجابة فهي إجابتك النهائية، وإلا انتهت اللعبة. ويتوقّف الوقت أثناء تشغيل وسيلة المساعدة.</li>
+      <li>لديك <span class="secs-text">٦٠ ثانية</span> لكل سؤال، ويمكنك تغييرها من الإعدادات. إذا انتهى الوقت وقد اخترت إجابة فهي إجابتك النهائية، وإلا انتهت اللعبة. ويتوقّف الوقت أثناء تشغيل وسيلة المساعدة.</li>
       <li>اختر إجابة ثم اضغط «متأكد». وإن أخطأت ظهرت لك الإجابة الصحيحة ومصدرها.</li>
       <li>بعد السؤال ٥ (10000) والسؤال ١٠ (100000) تصبح نقاطك مضمونة ولو أخطأت بعدها.</li>
       <li>يمكنك الانسحاب قبل الإجابة والاحتفاظ بكل نقاطك.</li>

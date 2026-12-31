@@ -1,6 +1,6 @@
 import { audio } from './audio.js';
 import { Stage } from './stage.js';
-import { AR, T, CONFIG, THEMES } from './lang.js';
+import { AR, T, CONFIG, THEMES, TIMES } from './lang.js';
 import { LEVELS, HAVENS, LETTERS, DEFAULT_CATEGORIES, digits, points, difficulty, el, shuffle, settings, history, markSeen, buildGame, loadPublished, localBank } from './store.js';
 
 const $ = (id) => document.getElementById(id);
@@ -45,6 +45,9 @@ const ICON_OFF = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM17 9.5
 function applyPrefs(patch) {
   if (patch) prefs = settings.set(patch);
   audio.configure(prefs);
+  const secs = TIMES[prefs.seconds] ? prefs.seconds : CONFIG.seconds;
+  document.querySelectorAll('[name=secs]').forEach((r) => { r.checked = Number(r.value) === secs; });
+  document.querySelectorAll('.secs-text').forEach((x) => { x.textContent = TIMES[secs]; });
   const [hue, sat] = THEMES[prefs.theme] || THEMES.emerald;
   root.style.setProperty('--h', hue); root.style.setProperty('--s', sat); stage.theme(hue, sat);
   const tb = document.querySelector(`[name=theme][value=${THEMES[prefs.theme] ? prefs.theme : 'emerald'}]`); if (tb) tb.checked = true;
@@ -62,6 +65,7 @@ $('soundOn').onchange = (e) => applyPrefs({ muted: !e.target.checked });
 $('vol').oninput = (e) => applyPrefs({ volume: e.target.value / 100, muted: false });
 $('vol').onchange = () => audio.play('ui');
 $('motion').onchange = (e) => applyPrefs({ motion: e.target.checked });
+document.querySelectorAll('[name=secs]').forEach((r) => { r.onchange = () => applyPrefs({ seconds: Number(r.value) }); });
 document.querySelectorAll('[name=theme]').forEach((r) => { r.onchange = () => applyPrefs({ theme: r.value }); });
 document.querySelectorAll('[name=mode]').forEach((r) => { r.onchange = () => applyPrefs({ mode: r.value }); });
 
@@ -149,17 +153,20 @@ addEventListener('resize', () => { fitText(); placePanel(); });
 const closeX = () => el('button', { class: 'x', type: 'button', 'aria-label': T('داخستن', 'إغلاق'), text: '×', onclick: () => $('panel').replaceChildren() });
 
 /* ───────── کاتژمێری پرسیار ───────── */
-const clock = { left: 0, last: 0, tick: 0, id: 0 };
+const clock = { total: 0, hot: 10, left: 0, last: 0, tick: 0, id: 0 };
 function paintClock() {
   const s = Math.ceil(clock.left);
-  $('timer').style.setProperty('--p', Math.max(0, clock.left / CONFIG.seconds));
+  $('timer').style.setProperty('--p', Math.max(0, clock.left / clock.total));
   $('timerText').textContent = digits(s);
-  $('timer').classList.toggle('hot', s <= 10);
+  $('timer').classList.toggle('hot', s <= clock.hot);
 }
 function resetClock() {
   clearInterval(clock.id); $('timer').hidden = !CONFIG.seconds;
   if (!CONFIG.seconds) return;
-  clock.left = CONFIG.seconds; clock.tick = 11; paintClock();
+  // گۆڕینی کات لە ناو یاریدا لە پرسیاری دواترەوە کار دەکات
+  clock.total = TIMES[prefs.seconds] ? prefs.seconds : CONFIG.seconds;
+  clock.hot = clock.total <= 10 ? 3 : 10;
+  clock.left = clock.total; clock.tick = clock.hot + 1; paintClock();
 }
 function startClock(r) {
   if (!CONFIG.seconds) return;
@@ -170,7 +177,7 @@ function startClock(r) {
     if (!['choose', 'confirm'].includes(r.phase)) return; // لە کاتی یارمەتیدا دەوەستێت
     clock.left -= dt; paintClock();
     const s = Math.ceil(clock.left);
-    if (s <= 10 && s > 0 && s < clock.tick) { clock.tick = s; audio.play('tick'); }
+    if (s <= clock.hot && s > 0 && s < clock.tick) { clock.tick = s; audio.play('tick'); }
     if (clock.left <= 0) { clearInterval(clock.id); timeUp(r); }
   }, 100);
 }
