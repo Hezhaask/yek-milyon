@@ -38,6 +38,16 @@ class Tinted {
   }
 }
 
+function shiftHue([r, g, b], hue, sat) {
+  const mx = Math.max(r, g, b) / 255, mn = Math.min(r, g, b) / 255, l = (mx + mn) / 2, d = mx - mn;
+  if (!d) return [r, g, b];
+  const s = Math.min(1, (d / (1 - Math.abs(2 * l - 1))) * sat);
+  const [R, G, B] = [r / 255, g / 255, b / 255];
+  const h = (mx === R ? ((G - B) / d + 6) % 6 : mx === G ? (B - R) / d + 2 : (R - G) / d + 4) * 60 + hue;
+  const k = (n) => (((n + h / 30) % 12) + 12) % 12, a = s * Math.min(l, 1 - l);
+  return [0, 8, 4].map((n) => 255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
+}
+
 function starPath(g, x, y, r, rot = 0) {
   g.beginPath();
   for (let i = 0; i < 16; i++) {
@@ -50,7 +60,7 @@ function starPath(g, x, y, r, rot = 0) {
 export class Stage {
   constructor(canvas) {
     this.cv = canvas; this.g = canvas.getContext('2d', { alpha: false });
-    this.moods = structuredClone(MOODS); this.cur = structuredClone(MOODS.idle); this.flash = 0;
+    this.moods = structuredClone(MOODS); this.base = this.moods.play; this.cur = structuredClone(MOODS.idle); this.flash = 0;
     this.beam = new Tinted(beamMask()); this.halo = new Tinted(glowMask()); this.target = this.moods.idle;
     this.t = 0; this.last = 0; this.bits = [];
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -61,6 +71,15 @@ export class Stage {
     requestAnimationFrame(this.frame);
   }
 
+  /** ثیم: ڕەنگی گشتیی ستۆدیۆ دەگۆڕێت، بەڵام سەوزی دروست و سووری هەڵە وەک خۆیان دەمێننەوە */
+  theme(hue, sat) {
+    const f = (c) => shiftHue(c, hue, sat);
+    const live = Object.keys(this.moods).find((k) => this.moods[k] === this.target);
+    this.base = { ...MOODS.play, beam: f(MOODS.play.beam), glow: f(MOODS.play.glow) };
+    this.moods.play = this.base; this.moods.idle = { ...MOODS.idle, glow: f(MOODS.idle.glow) };
+    if (live) this.target = this.moods[live];
+  }
+
   setReduced(v) { this.reduced = v; }
   mood(name) {
     this.target = this.moods[name] || this.moods.idle;
@@ -69,13 +88,14 @@ export class Stage {
 
   /** هەتا ئاستەکە بەرزتر بێت، ستۆدیۆکە تاریکتر و ڕووناکییەکان زێڕینتر دەبن */
   level(lv) {
-    const k = (lv - 1) / 14, a = MOODS.play, mix = (x, y) => x + (y - x) * k;
+    const k = (lv - 1) / 14, a = this.base, mix = (x, y) => x + (y - x) * k;
     this.moods.play = { ...a, beam: a.beam.map((v, i) => mix(v, [255, 205, 110][i])), glow: a.glow.map((v, i) => mix(v, [34, 44, 26][i])), power: mix(a.power, 0.95), focus: mix(a.focus, 0.6) };
   }
 
   resize() {
-    const d = Math.min(devicePixelRatio || 1, 1.5);
-    this.w = innerWidth; this.h = this.cv.clientHeight || innerHeight;
+        this.w = innerWidth; this.h = this.cv.clientHeight || innerHeight;
+    // لە شاشەی 4Kـدا وردیی وێنەکە سنووردار دەکرێت تا جووڵەکە نەرم بمێنێتەوە
+    const d = Math.min(devicePixelRatio || 1, 1.5, Math.sqrt(2.6e6 / (this.w * this.h)));
     this.cv.width = Math.round(this.w * d); this.cv.height = Math.round(this.h * d);
     this.g.setTransform(d, 0, 0, d, 0, 0);
     this.floor = this.#drawFloor();

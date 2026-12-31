@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>المليون – مصطلح الحديث</title>
+<meta name="description" content="لعبة أسئلة في علم مصطلح الحديث: ١٥ سؤالًا، دقيقة لكل سؤال، وأربع وسائل مساعدة.">
+<meta name="theme-color" content="#040b09">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="المليون">
+<meta property="og:title" content="المليون – مصطلح الحديث">
+<meta property="og:description" content="١٥ سؤالًا، دقيقة لكل سؤال، وأربع وسائل مساعدة.">
+<meta property="og:image" content="https://hezhaask.github.io/yek-milyon/ar/og.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="preload" href="../fonts/kufi-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/naskh-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body data-screen="splash">
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+
+<!-- Splash / Loading -->
+<section class="screen splash" id="splash" aria-label="التحميل">
+  <div class="emblem" aria-hidden="true"><i></i><i></i><b>١</b></div>
+  <p class="wordmark"><span>المليون</span><small>مصطلح الحديث</small></p>
+  <div class="loader" id="loader" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="التحميل"><span></span></div>
+  <p class="load-text" id="loadText">يُجهَّز الاستوديو…</p>
+  <button class="btn gold big" id="enter" hidden>دخول الاستوديو</button>
+</section>
+
+<!-- Home -->
+<section class="screen home" id="home" hidden>
+  <div class="emblem" aria-hidden="true"><i></i><i></i><b>١</b></div>
+  <h1 class="wordmark"><span>المليون</span><small>مصطلح الحديث</small></h1>
+  <p class="tagline">خمسة عشر سؤالًا، ودقيقة واحدة لكل سؤال.</p>
+  <label class="name-field"><span>اسم اللاعب</span><input id="playerName" maxlength="24" autocomplete="nickname" placeholder="اكتب اسمك"></label>
+  <button class="btn gold big" id="start">ابدأ اللعبة</button>
+  <nav class="home-nav">
+    <button class="btn ghost" data-open="rules">القواعد</button>
+    <button class="btn ghost" data-open="scores">النتائج</button>
+    <button class="btn ghost" data-open="prefs">الإعدادات</button>
+  </nav>
+  <a class="btn ghost other" href="../" lang="ckb">النسخة الكردية</a>
+  <p class="home-foot"><span id="bankInfo"></span></p>
+</section>
+
+<!-- Game -->
+<section class="screen game" id="game" hidden>
+  <ol class="ladder" id="ladder" aria-label="مستويات اللعبة"></ol>
+  <div class="floor">
+    <header class="bar">
+      <div class="counter"><small>السؤال</small><b id="qNo"></b></div>
+      <div class="score"><small>النقاط</small><b id="qScore"></b></div>
+      <div class="bar-actions">
+        <button class="icon" id="muteBtn" aria-label="كتم الصوت"></button>
+        <button class="icon" data-open="prefs" aria-label="الإعدادات"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+      </div>
+    </header>
+    <div class="podium">
+      <div class="question" id="qBox">
+        <span class="cat" id="qCat"></span>
+        <h2 id="qText" tabindex="-1"></h2>
+        <div class="timer" id="timer" role="timer" hidden><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="arc" cx="22" cy="22" r="19" pathLength="100"/></svg><b id="timerText"></b></div>
+      </div>
+      <div class="answers" id="answers"></div>
+    </div>
+    <footer class="desk" id="desk">
+      <div class="panel" id="panel" aria-live="polite"></div>
+      <div class="tools" id="tools">
+        <button class="life" data-life="fifty"><b dir="ltr">50:50</b><span>حذف إجابتين</span></button>
+        <button class="life" data-life="phone"><svg viewBox="0 0 24 24"><path d="M6 3h3l2 5-2.5 1.7a12 12 0 0 0 5.8 5.8L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/></svg><span>اتصال بصديق</span></button>
+        <button class="life" data-life="audience"><svg viewBox="0 0 24 24"><path d="M5 20v-7M10 20V6M15 20v-10M20 20V9"/></svg><span>رأي الجمهور</span></button>
+        <button class="life" data-life="scholar"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.6-5-2-8-2v14c3 0 6 .4 8 2 2-1.6 5-2 8-2V4c-3 0-6 .4-8 2zM12 6v14"/></svg><span>اسأل عالمًا</span></button>
+        <button class="btn ghost leave" id="leave">انسحاب</button>
+      </div>
+    </footer>
+  </div>
+</section>
+
+<!-- Result -->
+<section class="screen result" id="result" hidden>
+  <p class="result-kicker" id="rKicker"></p>
+  <h2 class="result-score"><b id="rScore"></b><small>نقطة</small></h2>
+  <p class="result-msg" id="rMsg"></p>
+  <dl class="stats" id="rStats"></dl>
+  <div class="row">
+    <button class="btn gold" id="again">العب مجددًا</button>
+    <button class="btn ghost" id="share">مشاركة</button>
+    <button class="btn ghost" id="toHome">الرئيسية</button>
+  </div>
+  <div class="review" id="rReview"></div>
+</section>
+
+<!-- ستارة تقديم السؤال -->
+<div class="curtain" id="curtain" aria-hidden="true"><div><small></small><b></b><em></em></div></div>
+
+<dialog id="prefs" class="modal">
+  <form method="dialog">
+    <h3>الإعدادات</h3>
+    <label class="field"><span>مستوى الصوت <output id="volOut"></output></span><input type="range" id="vol" min="0" max="100" step="5"></label>
+    <label class="switch"><input type="checkbox" id="soundOn"><span>تشغيل الصوت</span></label>
+    <fieldset><legend>السمة</legend>
+      <div class="themes"><label><input type="radio" name="theme" value="emerald"><i style="--c:#14704f"></i><span>زمرّدي</span></label><label><input type="radio" name="theme" value="suna"><i style="--c:#8a6a45"></i><span>السنّة</span></label><label><input type="radio" name="theme" value="navy"><i style="--c:#1c4f9c"></i><span>أزرق ليلي</span></label><label><input type="radio" name="theme" value="violet"><i style="--c:#66319c"></i><span>بنفسجي</span></label><label><input type="radio" name="theme" value="wine"><i style="--c:#94264d"></i><span>خمري</span></label><label><input type="radio" name="theme" value="noir"><i style="--c:#3b3835"></i><span>أسود وذهبي</span></label></div>
+    </fieldset>
+    <label class="switch"><input type="checkbox" id="motion"><span>حركة الإضاءة والمؤثرات</span></label>
+    <button type="button" class="btn ghost" id="fullscreen">ملء الشاشة</button>
+    <p class="hint" id="fsHint" hidden>في iPhone: اضغط زر Share في Safari ثم «Add to Home Screen» لتفتح اللعبة بملء الشاشة.</p>
+    <button type="button" class="btn ghost" id="install" hidden>تثبيت على الجهاز</button>
+    <button class="btn gold">إغلاق</button>
+  </form>
+</dialog>
+
+<dialog id="rules" class="modal">
+  <form method="dialog">
+    <h3>قواعد اللعبة</h3>
+    <ul>
+      <li>١٥ سؤالًا من السهل إلى الصعب جدًّا، ولكل سؤال إجابة صحيحة واحدة.</li>
+      <li>لديك دقيقة واحدة لكل سؤال. إذا انتهى الوقت وقد اخترت إجابة فهي إجابتك النهائية، وإلا انتهت اللعبة. ويتوقّف الوقت أثناء تشغيل وسيلة المساعدة.</li>
+      <li>اختر إجابة ثم اضغط «متأكد». وإن أخطأت ظهرت لك الإجابة الصحيحة ومصدرها.</li>
+      <li>بعد السؤال ٥ (10000) والسؤال ١٠ (100000) تصبح نقاطك مضمونة ولو أخطأت بعدها.</li>
+      <li>يمكنك الانسحاب قبل الإجابة والاحتفاظ بكل نقاطك.</li>
+      <li>تُستعمل كل وسيلة مساعدة مرة واحدة في اللعبة. إجابة الصديق والجمهور من صنع اللعبة وقد تكون خاطئة.</li>
+      <li>النقاط درجات للّعب فقط ولا قيمة مالية لها.</li>
+    </ul>
+    <button class="btn gold">فهمت</button>
+  </form>
+</dialog>
+
+<dialog id="scores" class="modal"><form method="dialog"><h3>أفضل النتائج</h3><div id="scoreList"></div><div class="row"><button class="btn gold">إغلاق</button><button type="button" class="btn ghost" id="clearScores">حذف الكل</button></div></form></dialog>
+
+<dialog id="ask" class="modal small"><form method="dialog"><h3 id="askTitle"></h3><p id="askText"></p><div class="row"><button class="btn gold" value="yes" id="askYes"></button><button class="btn ghost" value="no" id="askNo"></button></div></form></dialog>
+
+<noscript><p class="noscript">فعّل JavaScript في متصفحك لتلعب.</p></noscript>
+<script type="module" src="../js/app.js"></script>
+</body>
+</html>

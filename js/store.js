@@ -1,18 +1,25 @@
 /** بارکردن، پشکنین و پاشەکەوتکردنی داتا. هەموو شتێک لەسەر ئامێرەکە دەمێنێتەوە. */
+import { T, CONFIG } from './lang.js';
+
 export const LEVELS = [1000, 2000, 3000, 5000, 10000, 20000, 30000, 50000, 75000, 100000, 150000, 250000, 500000, 750000, 1000000];
 export const HAVENS = [5, 10];
 export const LETTERS = ['A', 'B', 'C', 'D'];
-export const DEFAULT_CATEGORIES = {
+const KU_CATEGORIES = {
   aqida: 'عەقیدە و تەوحید', fiqh: 'فیقه و عیبادەت', tafsir: 'تەفسیر و قورئان', hadith: 'زانستی حەدیس',
   prophets: 'ژیانی پێغەمبەران', sira: 'سیرەی پێغەمبەر ﷺ', sahaba: 'هاوەڵانی پێغەمبەر ﷺ', history: 'مێژووی ئیسلام',
   scholars: 'زانایانی ئیسلام', akhlaq: 'ئەخلاق و ئاداب', general: 'زانیاریی گشتیی ئیسلامی',
 };
-const K = { bank: 'ym.bank', settings: 'ym.settings', history: 'ym.history', seen: 'ym.seen' };
+const AR_CATEGORIES = {
+  sahih: 'الصحيح والحسن', daif: 'الضعيف وأنواعه', isnad: 'أحوال الإسناد', matn: 'أحوال المتن', turuq: 'المتواتر والآحاد',
+  rijal: 'الجرح والتعديل', ruwat: 'معرفة الرواة', tahammul: 'التحمّل والأداء', sahaba: 'الصحابة والتابعون', kutub: 'الأئمة والمصنّفات',
+};
+export const DEFAULT_CATEGORIES = T(KU_CATEGORIES, AR_CATEGORIES);
+const K = Object.fromEntries(['bank', 'settings', 'history', 'seen'].map((k) => [k, CONFIG.store + k]));
 
 export const digits = (v) => String(v).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
 /** خاڵەکان بە ژمارەی ئینگلیزی و بێ جیاکەرەوە: 5000 */
 export const points = (n) => String(n);
-export const difficulty = (lv) => (lv <= 5 ? 'ئاسان' : lv <= 10 ? 'مامناوەند' : 'قورس');
+export const difficulty = (lv) => (lv <= 5 ? T('ئاسان', 'سهل') : lv <= 10 ? T('مامناوەند', 'متوسّط') : T('قورس', 'صعب'));
 
 const read = (k, fallback) => { try { const v = localStorage.getItem(k); return v === null ? fallback : JSON.parse(v); } catch { return fallback; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
@@ -50,19 +57,19 @@ export function cleanQuestion(raw, categories = DEFAULT_CATEGORIES) {
     sources: (Array.isArray(raw?.sources) ? raw.sources : []).map((s) => ({ title: str(s?.title, 200), loc: str(s?.loc, 200) })).filter((s) => s.title),
     enabled: raw?.enabled !== false, pinned: raw?.pinned === true,
   };
-  if (!q.question) errors.push('دەقی پرسیار بەتاڵە.');
-  if (q.options.length !== 4 || q.options.some((o) => !o)) errors.push('هەر چوار هەڵبژاردەکە پێویستن.');
-  else if (new Set(q.options).size !== 4) errors.push('دوو هەڵبژاردە هاوشێوەن.');
-  if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer > 3) errors.push('وەڵامی دروست دیاری نەکراوە.');
-  if (!Number.isInteger(q.level) || q.level < 1 || q.level > 15) errors.push('ئاست دەبێت لە ١ تا ١٥ بێت.');
-  if (!Object.hasOwn(categories, q.category)) errors.push('بابەت دیاری نەکراوە.');
-  if (!q.sources.length) errors.push('سەرچاوە پێویستە: پرسیاری بێ سەرچاوە ناچێتە ناو یارییەکە.');
-  else if (q.sources.some((s) => !s.loc)) errors.push('ژمارەی حەدیس، ئایەت یان لاپەڕەی سەرچاوە بنووسە.');
+  if (!q.question) errors.push(T('دەقی پرسیار بەتاڵە.', 'نصّ السؤال فارغ.'));
+  if (q.options.length !== 4 || q.options.some((o) => !o)) errors.push(T('هەر چوار هەڵبژاردەکە پێویستن.', 'الخيارات الأربعة كلها مطلوبة.'));
+  else if (new Set(q.options).size !== 4) errors.push(T('دوو هەڵبژاردە هاوشێوەن.', 'يوجد خياران متطابقان.'));
+  if (!Number.isInteger(q.answer) || q.answer < 0 || q.answer > 3) errors.push(T('وەڵامی دروست دیاری نەکراوە.', 'لم تُحدَّد الإجابة الصحيحة.'));
+  if (!Number.isInteger(q.level) || q.level < 1 || q.level > 15) errors.push(T('ئاست دەبێت لە ١ تا ١٥ بێت.', 'المستوى يجب أن يكون من ١ إلى ١٥.'));
+  if (!Object.hasOwn(categories, q.category)) errors.push(T('بابەت دیاری نەکراوە.', 'لم يُحدَّد الباب.'));
+  if (!q.sources.length) errors.push(T('سەرچاوە پێویستە: پرسیاری بێ سەرچاوە ناچێتە ناو یارییەکە.', 'المصدر مطلوب: لا يدخل اللعبة سؤال بلا مصدر.'));
+  else if (q.sources.some((s) => !s.loc)) errors.push(T('ژمارەی حەدیس، ئایەت یان لاپەڕەی سەرچاوە بنووسە.', 'اكتب رقم الصفحة أو النوع في المصدر.'));
   return { q, errors };
 }
 
 export function cleanBank(raw) {
-  if (!raw || !Array.isArray(raw.questions)) throw new Error('پێکهاتەی فایلەکە دروست نییە.');
+  if (!raw || !Array.isArray(raw.questions)) throw new Error(T('پێکهاتەی فایلەکە دروست نییە.', 'بنية الملف غير صحيحة.'));
   const ids = new Set(), questions = [], rejected = [];
   raw.questions.forEach((r, i) => {
     const { q, errors } = cleanQuestion(r);
@@ -110,7 +117,7 @@ export function buildGame(bank) {
   const active = bank.questions.filter((q) => q.enabled);
   for (let lv = 1; lv <= 15; lv++) {
     const near = [...active].filter((q) => !used.has(q.id)).sort((a, b) => Math.abs(a.level - lv) - Math.abs(b.level - lv));
-    if (!near.length) throw new Error('بۆ یارییەک لانیکەم ١٥ پرسیاری چالاک پێویستە.');
+    if (!near.length) throw new Error(T('بۆ یارییەک لانیکەم ١٥ پرسیاری چالاک پێویستە.', 'تحتاج اللعبة إلى ١٥ سؤالًا مفعّلًا على الأقل.'));
     let pool = near.filter((q) => q.level === near[0].level);
     const pinned = pool.filter((q) => q.pinned);
     if (pinned.length) pool = pinned;
@@ -126,7 +133,7 @@ export function buildGame(bank) {
 export const markSeen = (id) => write(K.seen, [...read(K.seen, []).filter((x) => x !== id), id].slice(-300));
 
 export const settings = {
-  get: () => ({ volume: 0.8, muted: false, mode: 'full', motion: true, name: '', ...read(K.settings, {}) }),
+  get: () => ({ volume: 0.8, muted: false, mode: 'full', motion: true, theme: T('emerald', 'suna'), name: '', ...read(K.settings, {}) }),
   set: (patch) => { const s = { ...settings.get(), ...patch }; write(K.settings, s); return s; },
 };
 export const history = {
@@ -145,7 +152,7 @@ async function derive(code, salt, iterations) {
 }
 export const adminCode = {
   async check(code) {
-    const r = await fetch('data/admin.json', { cache: 'no-store' });
+    const r = await fetch(`${CONFIG.root}data/admin.json`, { cache: 'no-store' });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const a = await r.json();
     return (await derive(code, unhex(a.salt), a.iterations)) === a.hash;

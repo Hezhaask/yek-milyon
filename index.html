@@ -46,6 +46,7 @@
     <button class="btn ghost" data-open="scores">ئەنجامەکان</button>
     <button class="btn ghost" data-open="prefs">ڕێکخستن</button>
   </nav>
+  <a class="btn ghost other" href="ar/" lang="ar">مصطلح الحديث – بالعربية</a>
   <p class="home-foot"><span id="bankInfo"></span></p>
 </section>
 
@@ -65,10 +66,11 @@
       <div class="question" id="qBox">
         <span class="cat" id="qCat"></span>
         <h2 id="qText" tabindex="-1"></h2>
+        <div class="timer" id="timer" role="timer" hidden><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="arc" cx="22" cy="22" r="19" pathLength="100"/></svg><b id="timerText"></b></div>
       </div>
       <div class="answers" id="answers"></div>
     </div>
-    <footer class="desk">
+    <footer class="desk" id="desk">
       <div class="panel" id="panel" aria-live="polite"></div>
       <div class="tools" id="tools">
         <button class="life" data-life="fifty"><b dir="ltr">50:50</b><span>دوو هەڵە بسڕەوە</span></button>
@@ -103,6 +105,9 @@
     <h3>ڕێکخستن</h3>
     <label class="field"><span>بەرزیی دەنگ <output id="volOut"></output></span><input type="range" id="vol" min="0" max="100" step="5"></label>
     <label class="switch"><input type="checkbox" id="soundOn"><span>دەنگ چالاک بێت</span></label>
+    <fieldset><legend>ثیم</legend>
+      <div class="themes"><label><input type="radio" name="theme" value="emerald"><i style="--c:#14704f"></i><span>زمردی</span></label><label><input type="radio" name="theme" value="suna"><i style="--c:#8a6a45"></i><span>سوننە</span></label><label><input type="radio" name="theme" value="navy"><i style="--c:#1c4f9c"></i><span>شینی شەو</span></label><label><input type="radio" name="theme" value="violet"><i style="--c:#66319c"></i><span>مۆر</span></label><label><input type="radio" name="theme" value="wine"><i style="--c:#94264d"></i><span>شەرابی</span></label><label><input type="radio" name="theme" value="noir"><i style="--c:#3b3835"></i><span>ڕەش و زێڕین</span></label></div>
+    </fieldset>
     <fieldset><legend>شێوازی دەنگ</legend>
       <label class="switch"><input type="radio" name="mode" value="full"><span>سینەمایی تەواو، لەگەڵ پاشبنەمای گرژی</span></label>
       <label class="switch"><input type="radio" name="mode" value="fx"><span>تەنها ئەفێکتی ڕووداوەکان، بێ پاشبنەما</span></label>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>إدارة الأسئلة – مصطلح الحديث</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#06251c">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/admin.css">
+</head>
+<body class="admin">
+<section id="gate" class="gate">
+  <form id="gateForm" class="gate-card">
+    <h1>إدارة أسئلة مصطلح الحديث</h1>
+    <label class="field"><span>رمز الدخول</span><input class="in" id="pinInput" type="password" maxlength="80" required autocomplete="current-password" dir="ltr"></label>
+    <p class="err" id="gateErr" role="alert"></p>
+    <button class="btn gold">دخول</button>
+    <a href="index.html">العودة إلى اللعبة</a>
+  </form>
+</section>
+
+<main id="app" hidden>
+  <header class="top">
+    <div><h1>إدارة أسئلة مصطلح الحديث</h1><p id="state"></p></div>
+    <a class="btn ghost" href="index.html">اللعبة</a>
+  </header>
+  <div class="actions">
+    <button class="btn gold" id="add">سؤال جديد</button>
+    <button class="btn ghost" id="export">تنزيل questions.dat</button>
+    <label class="btn ghost file">استيراد ملف<input type="file" id="import" accept=".dat,.json"></label>
+    <button class="btn ghost" id="code">تغيير الرمز</button>
+    <button class="btn ghost" id="reset">العودة إلى النسخة المنشورة</button>
+  </div>
+  <details class="help"><summary>كيف تُنشر التعديلات لجميع اللاعبين؟</summary>
+    <p>تعمل التعديلات أولًا على هذا الجهاز فقط لتجرّبها. للنشر: اضغط «تنزيل questions.dat»، ثم ضع الملف في المجلد <code>ar/data</code> في GitHub مكان القديم. بعد دقيقة أو دقيقتين تصل النسخة الجديدة إلى اللاعبين. وأخيرًا اضغط هنا «العودة إلى النسخة المنشورة».</p>
+  </details>
+  <section aria-label="توزيع الأسئلة على المستويات"><div class="grid15" id="levels"></div></section>
+  <div class="filters">
+    <input class="in" id="search" type="search" placeholder="ابحث في السؤال أو الإجابة أو المصدر" aria-label="بحث">
+    <select class="in" id="fCat" aria-label="الباب"></select>
+  </div>
+  <p id="count" class="muted"></p>
+  <div id="list" class="list"></div>
+</main>
+
+<dialog id="editor" class="modal wide">
+  <form id="qForm" novalidate>
+    <h3 id="edTitle"></h3>
+    <label class="field"><span>نصّ السؤال</span><textarea class="in" name="question" rows="3" maxlength="600"></textarea></label>
+    <fieldset><legend>الخيارات (حدّد الإجابة الصحيحة)</legend><div id="opts" class="opts"></div></fieldset>
+    <div class="two">
+      <label class="field"><span>الباب</span><select class="in" name="category"></select></label>
+      <label class="field"><span>المستوى / الصعوبة</span><select class="in" name="level"></select></label>
+    </div>
+    <fieldset><legend>المصدر (مطلوب)</legend>
+      <div class="two"><label class="field"><span>اسم الكتاب</span><input class="in" name="t0" maxlength="200" placeholder="مقدمة ابن الصلاح"></label><label class="field"><span>رقم الصفحة أو النوع</span><input class="in" name="l0" maxlength="200" placeholder="ص ١١"></label>
+      <label class="field"><span>مصدر ثانٍ (اختياري)</span><input class="in" name="t1" maxlength="200"></label><label class="field"><span>رقمه</span><input class="in" name="l1" maxlength="200"></label></div>
+    </fieldset>
+    <label class="field"><span>إرشاد علمي (لوسيلة «اسأل عالمًا»؛ لا تكشف الإجابة)</span><textarea class="in" name="hint" rows="2" maxlength="600"></textarea></label>
+    <label class="field"><span>توضيح (يظهر عند الخطأ وفي النتيجة)</span><textarea class="in" name="note" rows="2" maxlength="600"></textarea></label>
+    <label class="switch"><input type="checkbox" name="enabled"><span>مفعّل: يمكن أن يظهر في اللعبة</span></label>
+    <label class="switch"><input type="checkbox" name="pinned"><span>مثبّت لهذا المستوى: يُختار قبل غيره</span></label>
+    <ul class="err" id="edErr" role="alert"></ul>
+    <div class="row"><button class="btn gold">حفظ</button><button type="button" class="btn ghost" id="cancel">إغلاق</button></div>
+  </form>
+</dialog>
+<dialog id="ask" class="modal small"><form method="dialog"><h3 id="askTitle"></h3><p id="askText"></p><div class="row"><button class="btn gold" value="yes" id="askYes"></button><button class="btn ghost" value="no">لا</button></div></form></dialog>
+<dialog id="codeBox" class="modal"><form id="codeForm"><h3>تغيير رمز الإدارة</h3>
+  <p class="hint">سيُنزَّل ملف admin.json. ضعه في مجلد data الرئيسي في GitHub مكان القديم ليعمل الرمز الجديد في النسختين.</p>
+  <label class="field"><span>الرمز الجديد (١٠ أحرف على الأقل)</span><input class="in" id="code1" type="password" maxlength="80" autocomplete="new-password" dir="ltr"></label>
+  <label class="field"><span>إعادة الرمز</span><input class="in" id="code2" type="password" maxlength="80" autocomplete="new-password" dir="ltr"></label>
+  <p class="err" id="codeErr" role="alert"></p>
+  <div class="row"><button class="btn gold">تنزيل admin.json</button><button type="button" class="btn ghost" id="codeCancel">إغلاق</button></div></form></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="../js/admin.js"></script>
+</body>
+</html>
