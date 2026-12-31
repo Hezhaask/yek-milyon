@@ -147,6 +147,8 @@ class AudioEngine {
   }
   click(at = 0, f = 2100, gain = 0.12) { this.noise(at, 0.035, { from: f, to: f * 0.8, q: 5, gain: gain * 2.2, attack: 0.001, wet: 0.12 }); }
   whoosh(at = 0, dur = 0.7, up = true, gain = 0.16) { this.noise(at, dur, { from: up ? 260 : 3600, to: up ? 3600 : 240, gain, attack: up ? dur * 0.75 : 0.03 }); }
+  /** لێدانێکی نەرم و گەرم، بەبێ لێواری تیژ؛ لەسەر بڵندگۆی مۆبایلیش دەبیسترێت */
+  heart(at = 0, gain = 0.3) { this.tone(128, at, 0.24, { to: 62, gain, attack: 0.022, wet: 0.35 }); this.tone(190, at, 0.13, { to: 95, gain: gain * 0.3, attack: 0.02, wet: 0.3 }); }
   thud(at = 0, gain = 0.5) { this.tone(78, at, 0.32, { to: 40, gain, attack: 0.004, wet: 0.25 }); this.noise(at, 0.07, { from: 500, to: 160, gain: gain * 0.3, attack: 0.002 }); }
 
   /** دەنگەکانی وەشانی بێ مۆسیقا: کرتە، با، کاتژمێر و چەپڵە. نە ئاواز، نە ئاکۆرد، نە پاشبنەما. */
@@ -156,7 +158,11 @@ class AudioEngine {
     question() { this.whoosh(0, 0.8); this.thud(0.85, 0.4); },
     option() { this.whoosh(0, 0.16, true, 0.07); this.click(0.1, 1500, 0.08); },
     select() { this.click(0, 1300, 0.16); this.click(0.07, 1900, 0.12); },
-    lock(seconds = 2.5) { this.thud(0, 0.5); for (let t = 0.45, k = 0; t < seconds; t += 0.42, k++) this.click(t, k % 2 ? 1500 : 2100, 0.13); },
+    /** چاوەڕوانیی وەڵام: لێدانی نەرمی دڵ لەگەڵ هەوایەکی هێواش، بێ تەقەتەقی کاتژمێر */
+    lock(seconds = 2.5) {
+      this.noise(0, seconds + 0.2, { from: 220, to: 620, q: 0.7, gain: 0.05, attack: seconds * 0.85, type: 'lowpass', wet: 0.6 });
+      for (let t = 0.05, gap = 0.86; t < seconds - 0.15; t += gap, gap = Math.max(0.6, gap * 0.95)) { this.heart(t, 0.34); this.heart(t + 0.2, 0.2); }
+    },
     correct() { this.whoosh(0, 0.35); this.click(0.33, 2600, 0.14); this.applause(0.35, 1.9, 0.055); },
     wrong() { this.thud(0, 0.7); this.whoosh(0.05, 1.1, false, 0.2); this.thud(0.4, 0.45); },
     haven() { this.whoosh(0, 0.5); this.thud(0.5, 0.5); this.applause(0.5, 2.6, 0.075); },

@@ -1,5 +1,5 @@
 /* Service worker: یارییەکە بەبێ ئینتەرنێتیش کار دەکات. لەگەڵ هەر وەشانێکی نوێدا VERSION بگۆڕە. */
-const VERSION = 'ym-2.0.0';
+const VERSION = 'ym-2.0.1';
 const FILES = ['./', 'index.html', 'css/style.css', 'js/app.js', 'js/lang.js', 'js/audio.js', 'js/stage.js', 'js/store.js', 'data/questions.dat', 'fonts/kufi-arabic.woff2', 'fonts/kufi-latin.woff2', 'fonts/naskh-arabic.woff2', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'manifest.webmanifest', 'ar/', 'ar/index.html', 'ar/data/questions.dat', 'ar/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
