@@ -59,6 +59,8 @@ button{cursor:pointer;border:0;background:none;touch-action:manipulation}
 .home-nav{display:flex;gap:0.5rem;flex-wrap:wrap;justify-content:center}
 .home-nav .btn{padding:0.5rem 1.125rem;font-size:.92rem}
 .other{display:inline-flex;align-items:center;font-size:.9rem;text-decoration:none;color:var(--gold-hi)}
+.guide-btn{gap:.45rem}.guide-btn svg{width:1.2rem;height:1.2rem;fill:currentColor}
+.guide video{display:block;width:100%;max-height:min(68dvh,calc((100vw - 5rem) * 1.78));border-radius:1.2rem;background:#0b0805}
 .home-foot{font-size:.82rem;color:var(--mute)}
 a{color:var(--gold)}
 .home>*{animation:rise .8s var(--ease) backwards}
@@ -192,7 +194,7 @@ a{color:var(--gold)}
 .stats dd{font-weight:700}
 .review{width:min(38.75rem,100%);text-align:start;margin-top:0.5rem;padding-bottom:1.25rem}
 .review h3{font-size:1rem;color:var(--gold-hi);margin:0.875rem 0 0.5rem}
-.review article{background:rgba(4,30,23,.92);border-radius:1.25rem;border-inline-start:0.25rem solid var(--ok);padding:0.6875rem 0.875rem;margin-bottom:0.5rem}
+.review article{background:hsl(calc(164 + var(--h)) calc(76% * var(--s)) 6.7% / .92);border-radius:1.25rem;border-inline-start:0.25rem solid var(--ok);padding:0.6875rem 0.875rem;margin-bottom:0.5rem}
 .review article.bad{border-color:var(--bad)}
 .review article.open{border-color:var(--amber)}
 .review h4{font-family:Naskh,serif;font-size:1.06rem;line-height:1.75}

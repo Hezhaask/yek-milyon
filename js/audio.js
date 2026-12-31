@@ -13,7 +13,7 @@ class AudioEngine {
     this.mode = 'full'; // full | fx
     this.bed = null;
     this.bedWanted = null;
-    this.plain = false; // true: بێ مۆسیقا
+    this.noBed = false; // true: بێ مۆسیقای پاشبنەما
   }
 
   configure({ volume, muted, mode }) {
@@ -135,44 +135,8 @@ class AudioEngine {
 
   play(name, arg) {
     if (!this.ready) return;
-    try { (this.plain ? this.plainCues : this.cues)[name]?.call(this, arg); } catch (e) { console.warn('audio', name, e); }
+    try { this.cues[name]?.call(this, arg); } catch (e) { console.warn('audio', name, e); }
   }
-
-  /** چەپڵەی ئامادەبووان: تەنها دەنگی خاو، بێ ئاواز */
-  applause(at, dur, gain = 0.05) {
-    for (let t = 0; t < dur; t += 0.022 + Math.random() * 0.03) {
-      const fade = Math.min(1, t * 3) * Math.min(1, (dur - t) * 1.2);
-      this.noise(at + t, 0.045, { from: 900 + Math.random() * 1400, to: 700, q: 1.2, gain: Math.max(0.002, gain * fade * (0.5 + Math.random())), attack: 0.002, wet: 0.35 });
-    }
-  }
-  click(at = 0, f = 2100, gain = 0.12) { this.noise(at, 0.035, { from: f, to: f * 0.8, q: 5, gain: gain * 2.2, attack: 0.001, wet: 0.12 }); }
-  whoosh(at = 0, dur = 0.7, up = true, gain = 0.16) { this.noise(at, dur, { from: up ? 260 : 3600, to: up ? 3600 : 240, gain, attack: up ? dur * 0.75 : 0.03 }); }
-  /** لێدانێکی نەرم و گەرم، بەبێ لێواری تیژ؛ لەسەر بڵندگۆی مۆبایلیش دەبیسترێت */
-  heart(at = 0, gain = 0.3) { this.tone(128, at, 0.24, { to: 62, gain, attack: 0.022, wet: 0.35 }); this.tone(190, at, 0.13, { to: 95, gain: gain * 0.3, attack: 0.02, wet: 0.3 }); }
-  thud(at = 0, gain = 0.5) { this.tone(78, at, 0.32, { to: 40, gain, attack: 0.004, wet: 0.25 }); this.noise(at, 0.07, { from: 500, to: 160, gain: gain * 0.3, attack: 0.002 }); }
-
-  /** دەنگەکانی وەشانی بێ مۆسیقا: کرتە، با، کاتژمێر و چەپڵە. نە ئاواز، نە ئاکۆرد، نە پاشبنەما. */
-  plainCues = {
-    ui() { this.click(); },
-    intro() { this.whoosh(0, 1.8, true, 0.2); this.thud(1.8, 0.55); this.applause(1.9, 3.2, 0.05); },
-    question() { this.whoosh(0, 0.8); this.thud(0.85, 0.4); },
-    option() { this.whoosh(0, 0.16, true, 0.07); this.click(0.1, 1500, 0.08); },
-    select() { this.click(0, 1300, 0.16); this.click(0.07, 1900, 0.12); },
-    /** چاوەڕوانیی وەڵام: لێدانی نەرمی دڵ لەگەڵ هەوایەکی هێواش، بێ تەقەتەقی کاتژمێر */
-    lock(seconds = 2.5) {
-      this.noise(0, seconds + 0.2, { from: 220, to: 620, q: 0.7, gain: 0.05, attack: seconds * 0.85, type: 'lowpass', wet: 0.6 });
-      for (let t = 0.05, gap = 0.86; t < seconds - 0.15; t += gap, gap = Math.max(0.6, gap * 0.95)) { this.heart(t, 0.34); this.heart(t + 0.2, 0.2); }
-    },
-    correct() { this.whoosh(0, 0.35); this.click(0.33, 2600, 0.14); this.applause(0.35, 1.9, 0.055); },
-    wrong() { this.thud(0, 0.7); this.whoosh(0.05, 1.1, false, 0.2); this.thud(0.4, 0.45); },
-    haven() { this.whoosh(0, 0.5); this.thud(0.5, 0.5); this.applause(0.5, 2.6, 0.075); },
-    million() { this.whoosh(0, 1.3, true, 0.22); this.thud(1.3, 0.7); this.applause(1.3, 7, 0.09); },
-    gameover() { this.whoosh(0, 0.9, false, 0.13); this.applause(0.7, 2.4, 0.045); },
-    lifeline() { this.whoosh(0, 0.45, true, 0.13); this.click(0.42, 1800, 0.12); },
-    eliminate() { this.whoosh(0, 0.4, false, 0.2); this.thud(0.05, 0.35); },
-    ring() { this.cues.ring.call(this); },
-    tick() { this.click(0, 2000, 0.16); },
-  };
 
   cues = {
     ui() { this.tone(660, 0, 0.09, { gain: 0.09, wet: 0.2 }); },
@@ -277,7 +241,7 @@ class AudioEngine {
    */
   startBed(intensity = 1) {
     this.bedWanted = intensity;
-    if (!this.ready || this.mode === 'fx' || this.plain) return;
+    if (!this.ready || this.mode === 'fx' || this.noBed) return;
     this.#stopBedNodes(0.6);
     const c = this.ctx, bus = c.createGain();
     bus.gain.setValueAtTime(0.0001, c.currentTime);

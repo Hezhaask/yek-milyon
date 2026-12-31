@@ -5,7 +5,7 @@ import { LEVELS, HAVENS, LETTERS, DEFAULT_CATEGORIES, digits, points, difficulty
 
 const $ = (id) => document.getElementById(id);
 const stage = new Stage($('stage'));
-audio.plain = !CONFIG.music;
+audio.noBed = !CONFIG.music;
 const root = document.documentElement;
 let prefs = settings.get();
 let bank = null;
@@ -77,7 +77,8 @@ $('fullscreen').onclick = async () => {
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; $('install').hidden = false; });
 $('install').onclick = async () => { if (!installEvent) return; installEvent.prompt(); await installEvent.userChoice; installEvent = null; $('install').hidden = true; };
 
-document.querySelectorAll('[data-open]').forEach((b) => { b.onclick = () => { audio.play('ui'); if (b.dataset.open === 'scores') renderScores(); $(b.dataset.open).showModal(); }; });
+document.querySelectorAll('[data-open]').forEach((b) => { b.onclick = () => { audio.play('ui'); if (b.dataset.open === 'scores') renderScores(); $(b.dataset.open).showModal(); if (b.dataset.open === 'guide') $('guideVideo').play().catch(() => {}); }; });
+$('guide')?.addEventListener('close', () => $('guideVideo').pause());
 document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close('no'); }));
 
 function renderScores() {

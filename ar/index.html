@@ -46,6 +46,7 @@
     <button class="btn ghost" data-open="scores">النتائج</button>
     <button class="btn ghost" data-open="prefs">الإعدادات</button>
   </nav>
+  <button class="btn ghost other guide-btn" data-open="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>شاهد شرح اللعبة</button>
   <a class="btn ghost other" href="../" lang="ckb">النسخة الكردية</a>
   <p class="home-foot"><span id="bankInfo"></span></p>
 </section>
@@ -131,6 +132,8 @@
     <button class="btn gold">فهمت</button>
   </form>
 </dialog>
+
+<dialog id="guide" class="modal guide"><form method="dialog"><h3>شرح طريقة اللعب</h3><video id="guideVideo" src="guide.mp4" poster="guide.jpg" controls playsinline preload="none"></video><button class="btn gold">إغلاق</button></form></dialog>
 
 <dialog id="scores" class="modal"><form method="dialog"><h3>أفضل النتائج</h3><div id="scoreList"></div><div class="row"><button class="btn gold">إغلاق</button><button type="button" class="btn ghost" id="clearScores">حذف الكل</button></div></form></dialog>
 
